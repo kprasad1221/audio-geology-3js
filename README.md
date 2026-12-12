@@ -1,4 +1,67 @@
-# Audio Geology 3JS
+# Audio Geology · Study 03 — Painted Terrain
+
+Where should a sound move the land? Paint bass into a valley, mids along a slope and high notes across a summit. Change the music and the same landscape responds differently.
+
+This experimental branch combines Audio Geology [Study 02.2](https://github.com/kprasad1221/audio-geology-3js/tree/299344d0280ceaf665dc98fa11e67f24786225d1) with [Shikhar’s Terrabanana](https://github.com/xikhar/terrabanana/tree/baceade1312bd01b35d8603d64c758dc02891444). The four example landscapes, painting and audio analysis run locally **without an API key**. The original three studies still open from the root `index.html`.
+
+[![The Alpine valley responding to the demo loop](docs/terrain/reactive.jpg)](docs/terrain/reactive.jpg)
+
+**One paused note, three views** · [Original landscape](docs/terrain/original.jpg) · [Reactive landscape](docs/terrain/reactive.jpg) · [Sound contributions](docs/terrain/sound-only.jpg)
+
+## Run the terrain experiment
+
+Use Git, Node.js 22 or 24 and a hardware-accelerated browser with WebGL 2 and floating-point render targets. Clone with the submodule so the renderer, worker, materials and sample maps are present.
+
+```sh
+git clone --recurse-submodules --single-branch --branch study-03-terrabanana https://github.com/kprasad1221/audio-geology-3js.git audio-geology-terrain
+cd audio-geology-terrain
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite. For an existing checkout, switch to this branch and run `git submodule update --init --recursive` before `npm ci`. GitHub’s source ZIP omits submodule contents.
+
+## A listening experiment
+
+1. Press **Play**. *Moraine* is a 16-second loop composed for the test. The meters read its audio through the same analysers as an uploaded track.
+2. Choose **Overhead** and **Sound only**, then **Clear**. The ground goes dark while the audio keeps playing.
+3. Paint one amber **Bass** patch on dry ground and a separate violet **Highs** patch. Listen for the low notes and chimes. Watch which patch lights up. **Erase** removes a response. **Undo** takes back a stroke.
+4. Select **Reactive** and **Reset view**. Pause, switch to **Original**, then back to **Reactive**. The camera and music stay at the same instant. Move **Relief** to zero for another comparison.
+5. **Reset map** restores the altitude-based split. Switch landscapes to try a different shape. Edits are remembered per landscape until reload. **Audio file** loops a local recording. **Mic** requires permission on localhost or HTTPS. Pausing releases the microphone.
+
+## What runs when
+
+| Stage | What happens | Where |
+| --- | --- | --- |
+| Designing new land in [Terrabanana](https://xikhar.github.io/terrabanana/) | The painted layout describes land cover. Generate sends it to fal for one satellite image, then three requests for depth, surface normals and a water mask. | Optional [upstream generation](https://github.com/xikhar/terrabanana/blob/baceade1312bd01b35d8603d64c758dc02891444/src/fal/generate.js) requires a key. This experiment does not call it. |
+| Selecting a sample | The source images already exist. Terrabanana’s worker combines depth and normals, erodes the surface and measures slopes, wear, deposition, flow and occlusion. | Local work at load time. |
+| Importing custom terrain | Choose **Import terrain ZIP…** in the terrain menu. A Terrabanana map export supplies the 16-bit height and, if present, satellite colour and water. The study measures the shape without eroding it again. | Local import. The working grid is 1024 × 1024. |
+| Painting a response | A separate RGB texture assigns weights for bass (30–150 Hz), mids (150 Hz–2.5 kHz) and highs (2.5–16 kHz). The brush footprint also appears on the 3D surface. | Updated on each edit. |
+| Listening | The measured spectrum and its recent history displace the mesh. Lighting, slope, shadows and colour follow the modified surface. Water masks attenuate displacement at shorelines. | Local Web Audio and GPU work on each simulation step and rendered frame. |
+
+### How a note becomes a ridge
+
+[Signal](src/signal.js) turns 512 FFT bins into a 256 × 1 float texture. [The field](src/field.js) deposits it into a scrolling 256 × 256 height history at a target of 60 steps per second. [The audio adapter](terrain/sound.js) groups the eight Study 02 bands into three brush controls, with a second, longer FFT for bass and low mids.
+
+[The terrain shader](terrain/relief.js) mixes 64% present band energy with 36% spectral history. Within each register, west to east selects frequency and low to high ground selects recent to older samples. This lets the trace of a note travel uphill. Pausing freezes the field. After a transition to silence, the history fades. The GPU writes three local contributions into RGB and the total height change into alpha, then adds that height to the base geometry. Erosion and ambient occlusion stay fixed. A sound leaves a temporary imprint.
+
+The [terrain adapter](terrain/land.js) uses Shikhar’s code and sample data through a Git submodule pinned at [`baceade`](https://github.com/xikhar/terrabanana/tree/baceade1312bd01b35d8603d64c758dc02891444). No upstream files are modified. Changes to its shader structure require reviewing the integration in `terrain/relief.js`. The original project's code and assets remain under their respective owners’ terms.
+
+### Verification
+
+`npm run build` produces `terrain/dist`. Use `npm run preview` to check it. To run the optional audio and map checks, leave the dev server running and use a second terminal.
+
+```sh
+python -m pip install playwright numpy
+python -m playwright install chromium
+python tools/verify_terrain.py http://127.0.0.1:5173
+```
+
+Use the port that Vite printed. The [check](tools/verify_terrain.py) uploads 94 Hz, 700 Hz and 6 kHz WAVs plus silence, reads back the GPU texture, checks painting and undo, loads all four landscapes and imports a synthetic R16 ramp. It checks signal routing and displacement data. Frame rate depends on your GPU.
+
+---
+
+# Audio Geology 3JS · Study 02
 
 A geological instrument for visual music.
 

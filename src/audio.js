@@ -164,7 +164,9 @@ export class Sources {
     const ctx = this.ctx;
     const src = ctx.createBufferSource();
     src.buffer = this.buffer; src.loop = true;
-    src.connect(this.analyser); this.analyser.connect(ctx.destination);
+    src.connect(this.analyser);
+    // Only the file goes to speakers. The shared analyser also receives the microphone.
+    src.connect(ctx.destination);
     src.start(0, this.offset % this.buffer.duration);
     this.startAt = ctx.currentTime - this.offset; this.node = src; this.filePlaying = true;
   }
