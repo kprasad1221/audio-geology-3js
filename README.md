@@ -1,4 +1,14 @@
-# Audio Geology · Study 03 — Painted Terrain
+# Audio Geology · Study 03.1 — Spectral Geology
+
+**Where does a high note land?** In the Alpine valley, warm light picks out the snow, blue light travels through cuts and bass moves the low ground. Drag to orbit. Press **H** to hide the controls and **Esc** to bring them back.
+
+[![Spectral Geology in the Alpine valley](docs/terrain/spectral.jpg)](docs/terrain/spectral-geology.md)
+
+[**See the three comparisons, source studies and playback notes**](docs/terrain/spectral-geology.md) · [Run locally](#run-the-terrain-experiment) · [Study 03 checkpoint](https://github.com/kprasad1221/audio-geology-3js/tree/2bd998e304c2689bfe56e2f79605fcc5df80bf82)
+
+Play *Moraine*, wait for **Track ranges**, then pause on a chime. Open **Sound only** and switch between **Painted**, **Landforms** and **Spectral**. Follow the near snowline. Return to **Reactive** to compare **Alpenglow** and **Daylight** at the same moment. **Original** shows the undisplaced daylight terrain. For a still alpenglow comparison, set Relief to zero in Reactive.
+
+## Study 03 · Painted Terrain
 
 Where should a sound move the land? Paint bass into a valley, mids along a slope and high notes across a summit. Change the music and the same landscape responds differently.
 
@@ -41,6 +51,10 @@ Open the local URL printed by Vite. For an existing checkout, switch to this bra
 
 ### How a note becomes a ridge
 
+**Spectral and Landforms** share a four-channel audio history, measured track ranges and terrain masks. [Study 03.1 notes](docs/terrain/spectral-geology.md) describe how they differ and credit Living Particles, Jellyfish Palace and Terrabanana.
+
+**Painted** preserves the earlier route below.
+
 [Signal](src/signal.js) turns 512 FFT bins into a 256 × 1 float texture. [The field](src/field.js) deposits it into a scrolling 256 × 256 height history at a target of 60 steps per second. [The audio adapter](terrain/sound.js) groups the eight Study 02 bands into three brush controls, with a second, longer FFT for bass and low mids.
 
 [The terrain shader](terrain/relief.js) mixes 64% present band energy with 36% spectral history. Within each register, west to east selects frequency and low to high ground selects recent to older samples. This lets the trace of a note travel uphill. Pausing freezes the field. After a transition to silence, the history fades. The GPU writes three local contributions into RGB and the total height change into alpha, then adds that height to the base geometry. Erosion and ambient occlusion stay fixed. A sound leaves a temporary imprint.
@@ -54,6 +68,7 @@ The [terrain adapter](terrain/land.js) uses Shikhar’s code and sample data thr
 ```sh
 python -m pip install playwright numpy
 python -m playwright install chromium
+node --test tools/response.test.mjs
 python tools/verify_terrain.py http://127.0.0.1:5173
 ```
 

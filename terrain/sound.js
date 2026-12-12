@@ -1,3 +1,4 @@
+import { createListener } from './listener.js';
 import { Sources } from '../src/audio.js';
 import { bands, clearBands, cookBands } from '../src/bands.js';
 import { FixedClock } from '../src/clock.js';
@@ -38,8 +39,9 @@ function makeStudy(ctx) {
   return buffer;
 }
 
-export function createSound(relief, status) {
+export function createSound(relief, status, label) {
   const source = new Sources();
+  const listener = createListener(source, label);
   const clock = new FixedClock();
   const levels = new Float32Array(3);
   const target = new Float32Array(3);
@@ -101,6 +103,7 @@ export function createSound(relief, status) {
           source.offset = 0;
           source.fileName = input.name || 'Moraine';
         }
+        listener.start(buffer);
       }
       signal.sampleRate = ctx.sampleRate;
       relief.syncRate();
@@ -143,10 +146,11 @@ export function createSound(relief, status) {
         if (levels[k] < .0001) levels[k] = 0;
       }
     }
+    if (steps) listener.tick(steps);
     return steps;
   }
   return {
-    tick, play, stop, levels,
+    tick, play, stop, levels, listener,
     get playing() { return running; },
     get name() { return source.mode === 'mic' ? 'Microphone' : source.fileName || 'Moraine'; },
     get position() { return source.position() || 0; },

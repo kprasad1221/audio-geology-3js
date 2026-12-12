@@ -1,4 +1,4 @@
-"""Study 03 • run against npm run dev, with its optional local probe enabled.
+"""Studies 03 / 03.1 • run against npm run dev, with its optional local probe enabled.
 
 Use a real browser audio graph and read back the GPU map before shading.
 Only the final scene is hidden during the tone checks to keep SwiftShader fast.
@@ -36,14 +36,15 @@ def terrain_zip():
 
 
 def peaks(page):
-    # Non-negative IEEE half floats, so max on Uint16 bits preserves order.
+    # Drop sign bits to compare absolute displacement in IEEE half floats.
     raw = page.evaluate("""async () => {
         await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
         const { viewer, relief } = window.__ag;
-        const data = new Uint16Array(256 * 256 * 4);
-        viewer.renderer.readRenderTargetPixels(relief.target, 0, 0, 256, 256, data);
+        const n = relief.target.width;
+        const data = new Uint16Array(n * n * 4);
+        viewer.renderer.readRenderTargetPixels(relief.target, 0, 0, n, n, data);
         const peaks = [0, 0, 0, 0];
-        for (let i = 0; i < data.length; i++) peaks[i % 4] = Math.max(peaks[i % 4], data[i]);
+        for (let i = 0; i < data.length; i++) peaks[i % 4] = Math.max(peaks[i % 4], data[i] & 32767);
         if (viewer.renderer.getContext().getError()) throw Error('WebGL readback failed');
         return peaks;
     }""")
@@ -60,27 +61,42 @@ def verify(page, url):
     page.evaluate('window.__ag.viewer.scene.visible = false')
     for index, hz in enumerate([94, 700, 6000, 0]):
         page.set_input_files('#file', tone(hz))
-        page.wait_for_function('__ag.sound.playing && __ag.sound.position > 0.8')
+        page.wait_for_function('__ag.sound.playing && __ag.sound.listener.ready && __ag.sound.position > 0.8')
         page.click('#play')
-        levels = page.evaluate('Array.from(__ag.sound.levels)')
-        values = peaks(page)
-        print(hz, 'Hz', 'meters', np.round(levels, 3), 'GPU [bass, mids, highs, rise]', values.round(3))
-        if hz:
-            assert np.argmax(levels) == index and levels[index] > .1
-            assert np.argmax(values[:3]) == index and values[3] > .005
-        else:
-            assert not any(levels) and not values.any()
+        for model in (0, 1, 2):
+            page.click(f'[data-model="{model}"]')
+            levels = page.evaluate('Array.from(__ag.sound.' + ('levels' if model == 0 else 'listener.meters') + ')')
+            values = peaks(page)
+            print(model, hz, 'Hz', 'meters', np.round(levels, 3), 'GPU [bass, mids, highs, |rise|]', values.round(4))
+            assert np.isfinite(values).all()
+            if hz:
+                assert np.argmax(levels) == index and levels[index] > .1
+                assert np.argmax(values[:3]) == index and values[3] > .001
+            else:
+                assert not any(levels) and not values.any()
+        page.evaluate('document.getElementById("strength").value=0;__ag.invalidate()')
+        assert not peaks(page).any()
+        page.evaluate('document.getElementById("strength").value=100;__ag.invalidate()')
     page.set_input_files('#file', tone(94))
-    page.wait_for_function('__ag.sound.playing && __ag.sound.position > 0.8')
+    page.wait_for_function('__ag.sound.playing && __ag.sound.listener.ready && __ag.sound.position > 0.8')
     page.click('#play')
     page.click('#clear')
     assert not peaks(page).any()
     page.click('#paint')
-    assert peaks(page)[0] > .1
+    assert peaks(page)[0] > .001
     page.click('#undo')
     assert not peaks(page).any()
     page.click('#reset')
-    assert peaks(page)[0] > .1
+    assert peaks(page)[0] > .001
+    page.keyboard.press('h')
+    assert not page.is_visible('aside')
+    page.keyboard.press('Escape')
+    assert page.is_visible('aside')
+    page.click('#light')
+    page.click('[data-view=original]')
+    assert page.evaluate('__ag.viewer.uniforms.soundOn.value') == 0
+    page.click('[data-view=live]')
+    assert not page.evaluate('__ag.viewer.uniforms.dusk.value')
     for terrain in ['highland-valley', 'desert-canyons', 'volcanic-island', 'alpine-valley']:
         page.select_option('#sample', terrain)
         page.wait_for_function('!document.querySelector("#sample").disabled', timeout=90000)

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Audio Geology · Painted Terrain</title>
+  <title>Audio Geology · Spectral Geology</title>
   <meta name="theme-color" content="#101916">
   <link rel="stylesheet" href="./style.css">
 </head>
@@ -12,8 +12,9 @@
     <section id="land" aria-label="Interactive landscape">
       <div id="view" aria-label="Drag to orbit, scroll or pinch to zoom"></div>
       <header>
-        <div class="brand"><span class="eyebrow">Pixel Rhythms Labs</span><h1>Audio Geology</h1></div>
+        <div class="brand"><span class="eyebrow">Audio Geology &nbsp; / &nbsp; 03.1</span><h1>Spectral Geology</h1></div>
         <div class="view-tools">
+          <button id="light" aria-pressed="true" title="Switch between alpenglow and daylight">Alpenglow</button>
           <label class="dropdown"><select id="sample" aria-label="Terrain"></select></label>
           <button id="top">Overhead</button>
           <button id="frame">Reset view</button>
@@ -26,12 +27,23 @@
           <button data-view="live" aria-pressed="true">Reactive</button>
           <button data-view="delta" aria-pressed="false">Sound only</button>
         </div>
-        <small>Drag to orbit &nbsp;·&nbsp; Scroll to zoom</small>
+        <button id="transport">Play</button>
+        <button id="expand" aria-pressed="false" aria-label="Hide controls (H)" title="Hide controls (H)">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 6V1h5m4 0h5v5m0 4v5h-5m-4 0H1v-5"/></svg>
+          <span>Full view</span>
+        </button>
       </div>
     </section>
     <aside>
-      <h2>Paint sound</h2>
-      <p>Choose a band and paint where it moves the terrain. Water stays still.</p>
+      <section class="compare">
+        <div class="kicker"><h2>Response</h2><small id="analysis">32 bands</small></div>
+        <div class="modes" role="group" aria-label="Terrain response">
+          <button data-model="0" aria-pressed="false">Painted</button>
+          <button data-model="1" aria-pressed="false">Landforms</button>
+          <button data-model="2" aria-pressed="true">Spectral</button>
+        </div>
+        <p id="explain">Paint a band on the map. Each ridge picks out a different part of the sound.</p>
+      </section>
       <div class="map-wrap">
         <canvas id="paint" width="256" height="256" aria-label="Paint the response map. North is up."></canvas>
         <span id="cursor" hidden></span>
@@ -45,7 +57,7 @@
       <div class="edit-tools">
         <button id="undo" disabled>Undo</button><button id="clear" disabled>Clear</button><button id="reset" disabled>Reset map</button>
       </div>
-      <div class="attribution">Terrain by <a href="https://github.com/xikhar/terrabanana" target="_blank" rel="noopener">Shikhar · Terrabanana</a></div>
+      <div class="attribution"><span>Pixel Rhythms Labs</span>Terrain by <a href="https://github.com/xikhar/terrabanana" target="_blank" rel="noopener">Shikhar · Terrabanana</a></div>
     </aside>
     <section class="deck" aria-label="Audio controls">
       <div class="track">

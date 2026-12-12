@@ -37,7 +37,49 @@ function start() {
     invalidate();
   });
   const relief = createRelief(viewer, paint.texture);
-  const sound = createSound(relief, showStatus);
+  let model = 2, evening = true, analysis = '32 bands';
+  function showAnalysis(value) {
+    analysis = value;
+    $('analysis').textContent = model === 0 ? 'Study 03' : value;
+  }
+  const sound = createSound(relief, showStatus, showAnalysis);
+  const explanations = [
+    'Paint a band on the map. Each patch moves together, as in the first study.',
+    'Paint a band on the map. Valleys, channels and ridges shape each patch.',
+    'Paint a band on the map. Each ridge picks out a different part of the sound.'
+  ];
+  for (const b of document.querySelectorAll('[data-model]')) b.onclick = () => {
+    activate('[data-model]', b);
+    model = Number(b.dataset.model);
+    $('explain').textContent = explanations[model];
+    showAnalysis(analysis);
+    drawMeters();
+    invalidate();
+  };
+  $('light').onclick = () => {
+    evening = !evening;
+    $('light').setAttribute('aria-pressed', String(evening));
+    $('light').textContent = evening ? 'Alpenglow' : 'Daylight';
+    invalidate();
+  };
+  function expand() {
+    const full = document.body.classList.toggle('full');
+    $('expand').setAttribute('aria-pressed', String(full));
+    $('expand').querySelector('span').textContent = full ? 'Exit' : 'Full view';
+    $('expand').title = full ? 'Show controls (Esc)' : 'Hide controls (H)';
+    $('expand').setAttribute('aria-label', $('expand').title);
+    invalidate();
+  }
+  $('expand').onclick = expand;
+  window.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    if (e.key === 'Escape' && document.body.classList.contains('full')) expand();
+    if (e.key.toLowerCase() === 'h') { expand(); e.target.blur?.(); }
+    if (e.code === 'Space' && !e.target.closest('button,input,select,a')) {
+      e.preventDefault();
+      $('play').click();
+    }
+  });
   const edits = new Map();
   const selector = $('sample');
   let current = '', imported;
@@ -125,6 +167,7 @@ function start() {
     uniforms.soundOn.value = b.dataset.view === 'original' ? 0 : 1;
     uniforms.showSound.value = b.dataset.view === 'delta';
     viewer.sky.visible = !uniforms.showSound.value;
+    $('light').disabled = b.dataset.view !== 'live';
     renderer.setClearColor(0x0c1319);
     invalidate();
   };
@@ -161,9 +204,22 @@ function start() {
   plot.canvas.width = 512;
   plot.canvas.height = 96;
   function drawMeters() {
-    meters.forEach((bar, k) => { bar.style.transform = 'scaleX(' + sound.levels[k] + ')'; });
+    const levels = model === 0 ? sound.levels : sound.listener.meters;
+    meters.forEach((bar, k) => { bar.style.transform = 'scaleX(' + levels[k] + ')'; });
     plot.clearRect(0, 0, 512, 96);
-    for (let i = 0; i < signal.row.length; i+=2) {
+    if (model !== 0) {
+      const row = sound.listener.history;
+      for (let i = 0; i < 32; i++) {
+        const off = (8+i)*4;
+        const h = 2 + 84*row[off+2];
+        plot.fillStyle = i < 8 ? '#ffb050' : i < 22 ? '#4ae7c6' : '#c1a4ff';
+        plot.fillRect(16*i+2, 48-h*.5, 10, h);
+        if (row[off+1] > .15) {
+          plot.fillStyle = 'rgba(255,247,215,'+ row[off+1] +')';
+          plot.fillRect(16*i+2, 0, 10, 4);
+        }
+      }
+    } else for (let i = 0; i < signal.row.length; i+=2) {
       const hz = columnToHz(i);
       if (hz > 16000) break;
       plot.fillStyle = hz < 150 ? '#ffb050' : hz < 2500 ? '#4ae7c6' : '#c1a4ff';
@@ -178,16 +234,19 @@ function start() {
     if (input) chosen = input instanceof File ? 'upload' : input;
     activate('.sources button', $(chosen));
     $('play').setAttribute('aria-label','Pause');
+    $('transport').textContent = 'Pause';
     $('name').textContent = $('name').title = sound.name;
     invalidate();
   }
   function pause() {
     sound.stop();
     $('play').setAttribute('aria-label','Play');
+    $('transport').textContent = 'Play';
     drawMeters();
   }
   $('play').onclick = () => sound.playing ? pause() :
     play(chosen === 'mic' ? 'mic' : sound.duration ? undefined : 'demo');
+  $('transport').onclick = () => $('play').click();
   $('demo').onclick = () => play('demo');
   $('upload').onclick = () => $('file').click();
   $('file').onchange = e => {
@@ -199,19 +258,22 @@ function start() {
   window.addEventListener('pagehide', pause);
   for (const key of ['demo','upload','mic']) $(key).disabled = true;
   drawMeters();
+  function drawTerrain() {
+    relief.draw(sound.levels, Number($('strength').value)/100, sound.listener.texture, model, evening);
+  }
   renderer.setAnimationLoop(now => {
     if (!current) return;
     controls.update();
     const steps = sound.tick(now);
     if (!dirty && !steps) return;
     if (steps) drawMeters();
-    relief.draw(sound.levels, Number($('strength').value)/100);
+    drawTerrain();
     renderer.render(viewer.scene, viewer.camera);
     dirty = false;
   });
   // Development-only access for the headless audio and texture checks.
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('probe')) {
-    window.__ag = { viewer, sound, relief };
+    window.__ag = { viewer, sound, relief, drawTerrain, invalidate };
   }
   load(SAMPLES[0]);
 }
