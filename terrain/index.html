@@ -3,16 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Audio Geology · Spectral Geology</title>
+  <title>Study 04 · Performing the Heightfield</title>
   <meta name="theme-color" content="#101916">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./desk/style.css">
 </head>
 <body>
   <main>
     <section id="land" aria-label="Interactive landscape">
       <div id="view" aria-label="Drag to orbit, scroll or pinch to zoom"></div>
       <header>
-        <div class="brand"><span class="eyebrow">Audio Geology &nbsp; / &nbsp; 03.1</span><h1>Spectral Geology</h1></div>
+        <div class="brand"><span class="eyebrow">Audio Geology &nbsp; / &nbsp; 04</span><h1>Performing the Heightfield</h1></div>
         <div class="view-tools">
           <button id="light" aria-pressed="true" title="Switch between alpenglow and daylight">Alpenglow</button>
           <label class="dropdown"><select id="sample" aria-label="Terrain"></select></label>
@@ -35,6 +36,12 @@
       </div>
     </section>
     <aside>
+      <nav class="switch" aria-label="Instrument">
+        <button id="studio" aria-pressed="true">04 · Operators</button>
+        <button id="classic" aria-pressed="false">03.1 · Paint</button>
+      </nav>
+      <section id="desk" aria-label="Heightfield operators"></section>
+      <div id="legacy" hidden>
       <section class="compare">
         <div class="kicker"><h2>Response</h2><small id="analysis">32 bands</small></div>
         <div class="modes" role="group" aria-label="Terrain response">
@@ -57,6 +64,7 @@
       <div class="edit-tools">
         <button id="undo" disabled>Undo</button><button id="clear" disabled>Clear</button><button id="reset" disabled>Reset map</button>
       </div>
+      </div>
       <div class="attribution"><span>Pixel Rhythms Labs</span>Terrain by <a href="https://github.com/xikhar/terrabanana" target="_blank" rel="noopener">Shikhar · Terrabanana</a></div>
     </aside>
     <section class="deck" aria-label="Audio controls">
@@ -70,10 +78,11 @@
         <button id="mic" aria-pressed="false" aria-label="Microphone">Mic</button>
       </div>
       <canvas id="spectrum" aria-label="Live spectrum from bass to highs"></canvas>
-      <label class="amount">Relief <output id="percent">100%</output><input type="range" min="0" max="175" value="100" id="strength"></label>
+      <label class="amount"><span id="master">Mix</span> <output id="percent">100%</output><input type="range" min="0" max="175" value="100" id="strength"></label>
       <p id="notice" role="status" hidden></p>
     </section>
   </main>
+  <input type="file" id="patchfile" hidden accept=".json,application/json">
   <input type="file" id="file" accept="audio/*" hidden>
   <input type="file" id="archive" accept=".zip,application/zip" hidden>
   <script type="module" src="./main.js"></script>

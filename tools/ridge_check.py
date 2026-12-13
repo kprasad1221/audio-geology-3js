@@ -46,7 +46,7 @@ SAMPLE = """({sites,times,model}) => {
 }"""
 
 def run(page, audio, start, end):
-    page.goto(os.getenv('AG_URL', 'http://127.0.0.1:5173') + '/?probe')
+    page.goto(os.getenv('AG_URL', 'http://127.0.0.1:5173') + '/?classic&probe')
     page.wait_for_function('window.__ag && !document.querySelector("#play").disabled', timeout=90000)
     sites = page.evaluate(PICK)
     print('Grid positions', sites)

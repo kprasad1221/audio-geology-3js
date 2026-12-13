@@ -1,0 +1,102 @@
+/* Preserve the visual scale of the 03.1 deck and leave the terrain unobstructed. */
+[hidden] { display:none !important }
+#legacy { display:grid; gap:14px; min-width:0 }
+#legacy .map-wrap { justify-self:center }
+aside { padding:18px 20px; gap:14px; scrollbar-width:thin; scrollbar-color:#444f67 var(--plot) }
+.switch { display:grid; grid-template-columns:1fr 1fr; gap:4px; background:#0f1521; padding:4px; border-radius:11px }
+.switch button { color:var(--muted); border:0; font-size:.83rem; padding:.55rem .25rem }
+.switch [aria-pressed=true] { background:#323a4d; color:#fff6e9 }
+#desk, #desk details>div { display:grid; min-width:0; gap:10px; grid-template-columns:minmax(0,1fr) }
+#desk button, #desk select { padding:.43rem .55rem; font-size:.81rem; white-space:nowrap; min-width:0 }
+#desk select { appearance:auto; border:1px solid #3e475a; max-width:100%; border-radius:7px; background-color:#1e2536 }
+#desk #patch { font:450 1.76rem var(--serif); padding:.35rem 0; margin:0; letter-spacing:-.03em; flex:auto; background:transparent; border:none; color:#fff2df }
+#desk p { line-height:1.45; color:#bfc9d9; font-size:.82rem }
+#desk #cue { min-height:3em }
+.patchbar { display:flex; gap:6px; align-items:center }
+.patchbar select { flex:auto }
+#desk .actions button { flex:auto; padding:.43rem .24rem; font-size:.78rem }
+.actions #strike { color:var(--fresh); border-color:#976a53 }
+.actions #strike:active { color:#101521; background:var(--fresh) }
+.actions [aria-pressed=true],#solo[aria-pressed=true] { color:#aaf8e1; background:#203b40; border-color:#467675 }
+.readers { display:grid; gap:7px; border-block:1px solid var(--line); padding:11px 0 }
+#desk #stage-note { font: .69rem/1.5 var(--mono); color:#9acccf }
+summary { cursor:pointer; padding:.46rem 0; user-select:none; color:#e9d9ca; font-size:.91rem; font-weight:550 }
+summary::marker { font-size:.7rem; color:var(--fresh) }
+#desk details>div { padding:6px 0 12px }
+#desk details { border-bottom:1px solid var(--line) }
+.fader,.choice,.connection { display:grid; align-items:center; gap:9px; font-size:.8rem; color:#d4dae6 }
+.fader { grid-template-columns:93px minmax(48px,1fr) 44px; min-height:21px }
+.fader input { height:16px }
+.fader:has(input:disabled) {opacity:.4}
+#desk output { text-align:right; font-size:.71rem; color:var(--fresh); font-variant-numeric:tabular-nums }
+#desk .choice { grid-template-columns:80px 1fr }
+#desk small,#clock-note { color:#93baba; font: .69rem/1.55 var(--mono) }
+#desk .connection { grid-template-columns:1fr 18px 1fr; gap:6px; padding:6px 0; position:relative }
+#desk .connection select { font-size:.76rem; padding:.39rem .2rem }
+#desk .connection input { grid-column:2 / 4; width:calc(100% - 44px); }
+#desk .connection output { position:absolute; right:0; bottom:5px }
+#desk meter { width:100%; height:9px; accent-color:#a9efd7 }
+#desk .reading { display:grid; grid-template-columns:1.06fr 1fr; align-items:center; gap:10px }
+#probe { width:100%; cursor:crosshair; border-radius:7px; outline:1px solid #545d6b }
+#probe:focus-visible {outline:2px solid var(--fresh)}
+#values { font:.69rem/1.55 var(--mono); color:#ccdfef; white-space:pre-line }
+#desk .saves {margin-top:6px}
+.saves button { flex:auto }
+#view canvas { max-width:100% }
+.brand h1 { max-width:11em; text-wrap:balance }
+@media(min-width:831px) {
+  main {grid-template-columns:minmax(0,1fr) clamp(335px,27vw,394px)}
+  aside { overscroll-behavior:contain }
+  .switch { position:sticky; top:0; z-index:3; box-shadow:0 -20px var(--plot) }
+  #legacy .map-wrap {width:min(100%,max(150px,100vh - 570px))}
+}
+@media(min-width:831px) and (max-width:1150px){
+  .deck { grid-template-columns:minmax(0,1fr) auto 98px; gap:10px; padding:15px 12px }
+  #spectrum {display:none}
+  .sources button,.view-tools button { padding-inline:.45rem; font-size:.8rem }
+  header {flex-direction:column}
+  .view-tools {flex-wrap:wrap}
+  .view-tools .dropdown select {max-width:167px}
+  .lower {padding-inline:14px}
+  .lower button {padding-inline:.52rem}
+}
+@media(max-width:830px) {
+  aside { display:flex; align-items:stretch; overflow:visible }
+  #land { position:sticky; top:0; z-index:3; min-height:46svh; height:46svh }
+  #legacy .map-wrap {grid-row:auto}
+  #legacy {grid-template-columns:minmax(0,1fr)}
+  .brand h1 {font-size:1.7rem; max-width:none}
+  .lower {gap:4px}
+  .deck {position:sticky; top:46svh; z-index:2; background:#101521}
+  .reading canvas {max-width:200px}
+  #desk input[type=range]{height:24px}
+  .amount {grid-template-columns:auto 1fr auto}
+  .amount output {order:3}
+  #desk summary {padding:.68rem 0}
+  .full #land {min-height:100dvh}
+}
+@media(max-height:540px) and (max-width:830px) {
+  #land, .deck {position:relative;top:auto}
+  #land {min-height:290px}
+}
+@media(max-width:380px) {
+  aside {padding:12px}
+  .brand h1 {font-size:1.47rem}
+  .sources button {font-size:.74rem}
+  #desk .actions button {font-size:.72rem}
+  .tabs button {font-size:.75rem}
+}
+
+#mix-hint {letter-spacing:.015em; color:#bac0d0}
+#desk .saves button {min-width:0; padding-inline:.3rem; font-size:.76rem}
+#desk .actions #mod {min-width:64px}
+@media(max-width:550px) {
+  main:has(#desk:not([hidden])) .deck {padding-block:9px;gap:8px}
+  .view-tools {row-gap:4px}
+  #desk .connection select {width:100%}
+}
+@media(max-width:355px) {
+  .sources {flex-wrap:wrap;max-width:142px}
+  .tabs button {padding-inline:.28rem}
+  #desk .actions {flex-wrap:wrap}
+}

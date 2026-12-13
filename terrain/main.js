@@ -1,3 +1,4 @@
+import { createPanel } from './desk/panel.js';
 import { TerrainViewer } from './terrabanana/src/viewer/TerrainViewer.js';
 import { SAMPLES } from './terrabanana/src/core/samples.js';
 import { getLandscape } from './land.js';
@@ -40,9 +41,11 @@ function start() {
   let model = 2, evening = true, analysis = '32 bands';
   function showAnalysis(value) {
     analysis = value;
+    if ($('range-state')) $('range-state').textContent = value;
     $('analysis').textContent = model === 0 ? 'Study 03' : value;
   }
   const sound = createSound(relief, showStatus, showAnalysis);
+  const panel = createPanel({viewer, sound, relief, invalidate, showStatus});
   const explanations = [
     'Paint a band on the map. Each patch moves together, as in the first study.',
     'Paint a band on the map. Valleys, channels and ridges shape each patch.',
@@ -73,6 +76,7 @@ function start() {
   $('expand').onclick = expand;
   window.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    if (e.key.toLowerCase() === 's' && panel.active && !e.target.closest('input,select')) $('still').click();
     if (e.key === 'Escape' && document.body.classList.contains('full')) expand();
     if (e.key.toLowerCase() === 'h') { expand(); e.target.blur?.(); }
     if (e.code === 'Space' && !e.target.closest('button,input,select,a')) {
@@ -133,6 +137,7 @@ function start() {
         selector.add(new Option(name, id), selector.lastElementChild);
       }
       current = id;
+      panel.land(terrain);
       for (const key of ['play','clear','reset','demo','upload','mic']) $(key).disabled = false;
       $('progress').hidden = true;
     } catch (error) {
@@ -168,6 +173,7 @@ function start() {
     uniforms.showSound.value = b.dataset.view === 'delta';
     viewer.sky.visible = !uniforms.showSound.value;
     $('light').disabled = b.dataset.view !== 'live';
+    panel.view(b.dataset.view);
     renderer.setClearColor(0x0c1319);
     invalidate();
   };
@@ -204,10 +210,10 @@ function start() {
   plot.canvas.width = 512;
   plot.canvas.height = 96;
   function drawMeters() {
-    const levels = model === 0 ? sound.levels : sound.listener.meters;
+    const levels = !panel.active && model === 0 ? sound.levels : sound.listener.meters;
     meters.forEach((bar, k) => { bar.style.transform = 'scaleX(' + levels[k] + ')'; });
     plot.clearRect(0, 0, 512, 96);
-    if (model !== 0) {
+    if (panel.active || model !== 0) {
       const row = sound.listener.history;
       for (let i = 0; i < 32; i++) {
         const off = (8+i)*4;
@@ -231,7 +237,10 @@ function start() {
   }
   async function play(input) {
     if (!await sound.play(input)) return;
-    if (input) chosen = input instanceof File ? 'upload' : input;
+    if (input) {
+      chosen = input instanceof File ? 'upload' : input;
+      panel.clear();
+    }
     activate('.sources button', $(chosen));
     $('play').setAttribute('aria-label','Pause');
     $('transport').textContent = 'Pause';
@@ -240,6 +249,8 @@ function start() {
   }
   function pause() {
     sound.stop();
+    panel.stop();
+    invalidate();
     $('play').setAttribute('aria-label','Play');
     $('transport').textContent = 'Play';
     drawMeters();
@@ -258,23 +269,27 @@ function start() {
   window.addEventListener('pagehide', pause);
   for (const key of ['demo','upload','mic']) $(key).disabled = true;
   drawMeters();
-  function drawTerrain() {
-    relief.draw(sound.levels, Number($('strength').value)/100, sound.listener.texture, model, evening);
+  function drawTerrain(steps=0) {
+    relief.draw(sound.levels, Number($('strength').value)/100, sound.listener.texture, panel.active ? 2 : model, evening, panel.frame(steps));
+    panel.sample();
   }
   renderer.setAnimationLoop(now => {
     if (!current) return;
     controls.update();
     const steps = sound.tick(now);
-    if (!dirty && !steps) return;
+    const ticks = panel.ticks(now, steps);
+    if (!dirty && !steps && !ticks) return;
     if (steps) drawMeters();
-    drawTerrain();
+    drawTerrain(ticks);
     renderer.render(viewer.scene, viewer.camera);
+    panel.afterRender();
     dirty = false;
   });
   // Development-only access for the headless audio and texture checks.
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('probe')) {
-    window.__ag = { viewer, sound, relief, drawTerrain, invalidate };
+    window.__ag = { viewer, sound, relief, drawTerrain, invalidate, panel };
   }
+  panel.mount(new URLSearchParams(location.search).has('classic'));
   load(SAMPLES[0]);
 }
 

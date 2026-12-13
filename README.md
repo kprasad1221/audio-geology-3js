@@ -1,4 +1,44 @@
-# Audio Geology · Study 03.1 — Spectral Geology
+# Audio Geology · Study 04 — Performing the Heightfield
+
+**Which parts of a mountain get to catch the light?** Start in silence. Pick out a vein, polish the stone, then send its reflection downhill with a single strike.
+
+[![Dry and wet views with the same silhouette, followed by their roughness map. Controlled synthetic ridge.](docs/terrain/surface.png)](docs/terrain/performing-the-heightfield.md)
+
+[**Open the workshop and recording score**](docs/terrain/performing-the-heightfield.md) · [Run locally](#run-the-terrain-experiment) · [Three reusable Pixel Rhythms skills](https://github.com/kprasad1221/pixel-rhythms-visual-music-skills/tree/314044f5de978a64519fc673c817c69e17cc5202) · [Study 03.1 checkpoint](https://github.com/kprasad1221/audio-geology-3js/tree/4fff9eee8422bbdedb8bfbce85512e92dc9686f9)
+
+**First minute**　Choose **Rocky Mountain** and tap **Routed** to switch to **Manual**. Choose **Inspect**, sweep **Black level**, then swap **Level → kernel** for **Kernel → level**. Return to **Perform**. Choose **Wet stone** and orbit the same rock. Finally choose **Afterimage** and press **Strike** once without playing audio. Watch what remains.
+
+**At the controls**　Try **Snowline** for a traveling elevation band and **Pigment tide** for color guided by slope. Open **Audio routes** to reassign three musical gestures. **Routed** uses the music and **Manual** holds the slider bases. **Dry** bypasses the desk under the current light. **H / Esc** expands or restores the view. **S** saves the current canvas. **Save patch** keeps the settings for another take.
+
+The renderer, maps, audio engine and three earlier response modes remain available under **03.1 · Paint**, or append `?classic` to the dev URL. Use that view for the older exercises below.
+
+## Run the terrain experiment
+
+Use Git, Node.js 22 or 24 and a hardware-accelerated browser with WebGL 2 and floating-point render targets. Clone with the submodule so the renderer, worker, materials and sample maps are present.
+
+```sh
+git clone --recurse-submodules --single-branch --branch study-04-performing-the-heightfield https://github.com/kprasad1221/audio-geology-3js.git audio-geology-terrain
+cd audio-geology-terrain
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite. GitHub’s source ZIP omits submodule contents.
+
+If you already have a local copy, start from its root with your work saved. This also fetches Study 04 into a single-branch checkout.
+
+```sh
+git fetch origin study-04-performing-the-heightfield:refs/remotes/origin/study-04-performing-the-heightfield
+git switch -c study-04-performing-the-heightfield origin/study-04-performing-the-heightfield
+git merge --ff-only origin/study-04-performing-the-heightfield
+git submodule update --init --recursive
+npm ci
+npm run dev
+```
+
+If the local branch already exists, use `git switch study-04-performing-the-heightfield` for the second command.
+
+## Audio Geology · Study 03.1 — Spectral Geology
 
 **Where does a high note land?** In the Alpine valley, warm light picks out the snow, blue light travels through cuts and bass moves the low ground. Drag to orbit. Press **H** to hide the controls and **Esc** to bring them back.
 
@@ -17,19 +57,6 @@ This experimental branch combines Audio Geology [Study 02.2](https://github.com/
 [![The Alpine valley responding to the demo loop](docs/terrain/reactive.jpg)](docs/terrain/reactive.jpg)
 
 **One paused note, three views** · [Original landscape](docs/terrain/original.jpg) · [Reactive landscape](docs/terrain/reactive.jpg) · [Sound contributions](docs/terrain/sound-only.jpg)
-
-## Run the terrain experiment
-
-Use Git, Node.js 22 or 24 and a hardware-accelerated browser with WebGL 2 and floating-point render targets. Clone with the submodule so the renderer, worker, materials and sample maps are present.
-
-```sh
-git clone --recurse-submodules --single-branch --branch study-03-terrabanana https://github.com/kprasad1221/audio-geology-3js.git audio-geology-terrain
-cd audio-geology-terrain
-npm ci
-npm run dev
-```
-
-Open the local URL printed by Vite. For an existing checkout, switch to this branch and run `git submodule update --init --recursive` before `npm ci`. GitHub’s source ZIP omits submodule contents.
 
 ## A listening experiment
 

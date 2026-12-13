@@ -1,3 +1,5 @@
+import { createEngine } from './desk/engine.js';
+import { patchSurface } from './desk/operators.js';
 import { createRock, geology, GRID } from './geology.js';
 import { atmosphere, lighting, eveningSky } from './alpenglow.js';
 import * as THREE from 'three';
@@ -92,6 +94,7 @@ function connectViewer(viewer, relief) {
   `);
   material.fragmentShader = insert(fragment,
     'color = mix(color, uHazeColor, clamp(fog, 0.0, 1.0));', lighting);
+  material.fragmentShader = patchSurface(material.fragmentShader, insert);
   material.needsUpdate = true;
 }
 
@@ -119,9 +122,11 @@ export function createRelief(viewer, mask) {
   }));
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   connectViewer(viewer, relief);
+  const desk = createEngine(viewer, ground, rock.texture);
 
   function setGround(terrain) {
     rock.set(terrain);
+    desk.reset();
     const height = gaussBlur(resample(terrain.height, terrain.n, N), N, 4);
     const water = terrain.water && resample(terrain.water, terrain.n, N);
     // Feather the shoreline on the land side so a bass transient can't
@@ -138,7 +143,7 @@ export function createRelief(viewer, mask) {
     uniforms.edges.value.fromArray([30, 150, 2500, 16000].map(hz => (hzToColumn(hz)+.5)/N));
   }
   let target = detailed;
-  function draw(levels, strength, score, model, evening) {
+  function draw(levels, strength, score, model, evening, performance) {
     const u = viewer.uniforms;
     target = model === 0 ? relief : detailed;
     uniforms.score.value = score;
@@ -146,7 +151,8 @@ export function createRelief(viewer, mask) {
     u.tResponse.value = score;
     u.texel.value.setScalar(1 / target.width);
     u.model.value = uniforms.mapping.value = model;
-    u.dusk.value = evening && u.soundOn.value > 0;
+    u.deskOn.value = !!performance;
+    u.dusk.value = evening && (!!performance || u.soundOn.value > 0);
     viewer.sky.material = u.dusk.value ? sunset : daylight;
     uniforms.live.value.fromArray(levels);
     uniforms.strength.value = strength;
@@ -154,6 +160,11 @@ export function createRelief(viewer, mask) {
     renderer.setRenderTarget(target);
     renderer.render(quad, camera);
     renderer.setRenderTarget(null);
+    if (performance) {
+      target = desk.draw(target, strength, performance);
+      u.tSound.value = target.texture;
+      u.texel.value.setScalar(1 / target.width);
+    }
   }
-  return { field, setGround, draw, syncRate, get target() { return target; } };
+  return { field, desk, setGround, draw, syncRate, get target() { return target; } };
 }

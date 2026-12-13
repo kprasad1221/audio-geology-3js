@@ -55,7 +55,7 @@ def verify(page, url):
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
-    page.goto(url.rstrip('/') + '/?probe')
+    page.goto(url.rstrip('/') + '/?classic&probe')
     page.wait_for_function('window.__ag && !document.querySelector("#play").disabled', timeout=90000)
     assert not peaks(page).any()
     page.evaluate('window.__ag.viewer.scene.visible = false')
