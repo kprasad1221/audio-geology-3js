@@ -38,10 +38,16 @@ function start() {
     invalidate();
   });
   const relief = createRelief(viewer, paint.texture);
-  let model = 2, evening = true, analysis = '32 bands';
+  let model = 2, evening = true, analysis = '32 bands', chosen = 'demo';
   function showAnalysis(value) {
     analysis = value;
     if ($('range-state')) $('range-state').textContent = value;
+    if ($('cue-tools')) {
+      $('cue-tools').hidden = !sound.listener.ready || !sound.duration;
+      $('playhead').max = Math.max(0, sound.duration - .01);
+      $('demo-cues').hidden = chosen !== 'demo';
+      invalidate();
+    }
     $('analysis').textContent = model === 0 ? 'Study 03' : value;
   }
   const sound = createSound(relief, showStatus, showAnalysis);
@@ -204,7 +210,7 @@ function start() {
     invalidate();
   };
 
-  let chosen = 'demo';
+
   const meters = document.querySelectorAll('.brushes b');
   const plot = $('spectrum').getContext('2d');
   plot.canvas.width = 512;
@@ -240,6 +246,7 @@ function start() {
     if (input) {
       chosen = input instanceof File ? 'upload' : input;
       panel.clear();
+      showAnalysis(analysis);
     }
     activate('.sources button', $(chosen));
     $('play').setAttribute('aria-label','Pause');
@@ -255,6 +262,16 @@ function start() {
     $('transport').textContent = 'Play';
     drawMeters();
   }
+  function holdAt(seconds) {
+    if (!sound.holdAt(seconds)) return;
+    panel.clear();
+    $('play').setAttribute('aria-label','Play');
+    $('transport').textContent = 'Play';
+    drawMeters();
+    invalidate();
+  }
+  $('playhead').oninput = e => holdAt(Number(e.target.value));
+  for (const b of document.querySelectorAll('[data-cue]')) b.onclick = () => holdAt(Number(b.dataset.cue));
   $('play').onclick = () => sound.playing ? pause() :
     play(chosen === 'mic' ? 'mic' : sound.duration ? undefined : 'demo');
   $('transport').onclick = () => $('play').click();

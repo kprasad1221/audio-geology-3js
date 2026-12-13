@@ -27,11 +27,13 @@ print(g.glGetString(0x1f02),g.glGetString(0x1f01))
 source = """
 import {assemble} from './tools/study04-fixture.mjs';
 import {preset} from './terrain/desk/patch.js';
+import {analyzeDemo} from './tools/moraine.mjs';
+const sample=analyzeDemo();
 const fixture = assemble();
 const batch = fixture.draw(preset(0), 1);
 console.log(JSON.stringify([
   fixture.material.vertexShader, fixture.material.fragmentShader,
-  ...batch.map(([shader]) => shader), ...Array.from({length:5},(_,i)=>preset(i))
+  ...batch.map(([shader]) => shader), ...Array.from({length:5},(_,i)=>preset(i)), ...[8.90,9.19,9.60].map(t=>sample(t)[1])
 ]));
 """
 result = subprocess.check_output(['node', '--input-type=module', '-e', source],
@@ -72,7 +74,8 @@ def program(frag,vert=quad):
     return p
 terrain=program(fs,vs)
 spectral,first,kernel,second,feedback,compose=[program(x) for x in other[:6]]
-patches=other[6:]
+patches=other[6:11]
+cues=other[11:]
 print('linked terrain, spectral, five desk passes')
 n=512
 def tex(data=None):
@@ -153,6 +156,16 @@ for patch in patches[1:]:
     v=params(patch);r=stack(v)
     print(patch['id'],np.max(r,axis=(0,1)),np.mean(read(D)[:,:,2]))
     if patch['id'] in (2,3,4):assert not r.any()
+cue_masks=[]
+for cue in cues:
+    stack(params(cue))
+    cue_masks.append(read(D)[:,:,2]*cue['drive'])
+for a,b in zip(cue_masks,cue_masks[1:]):
+    fraction=np.mean(np.abs(a-b)>.05)
+    print('Snowline fraction changed', fraction)
+    assert fraction>.05
+np.savez(folder / 'cues.npz', frames=np.stack(cue_masks))
+stack(v)
 run(feedback,E,{**v,'hit':1},maps)
 before=read(E)[:,:,0]
 for i in range(60):

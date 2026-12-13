@@ -6,6 +6,16 @@ Start in silence with two neighboring rock faces. Can you let one catch the ligh
 
 [Run locally](../../README.md#run-the-terrain-experiment) · [Previous study](spectral-geology.md) · [Three portable workshops](https://github.com/kprasad1221/pixel-rhythms-visual-music-skills/tree/314044f5de978a64519fc673c817c69e17cc5202)
 
+## Hold the same chime as Study 03.1
+
+Select **Snowline**. Keep **Routed** on. Start **Demo** and wait for **Track ranges**. The three buttons above Inspect hold real samples of *Moraine*. Try **8.90**, **9.19**, then **9.60** in **Inspect → Window**. Keep the camera fixed and follow the space between two spurs. Switch to **Perform** at 9.19 and press Play to hear the return.
+
+![A thresholded synthetic double ridge at three moments in Moraine. Look at the dark notch at the top.](snowline.png)
+
+At 48 kHz the center moves **0.474 → 0.550 → 0.462**. Half-width stays close to 0.089. The dark notch opens at the top of the test ridge and closes again. The detected log-band balance moves the selection, even though the ground stays fixed in the reference map. For a single-variable take, set the two other route sources to Off. The plate uses the default routes.
+
+**Hold at (s)** also works on local tracks once measured. Seeking pauses playback, restores the spectral history from the measured track and clears visual memory. Press Play to continue there. Replay from an earlier cue to rebuild a trace. The microphone and live-range fallback have no measured timeline.
+
 ## First pass · use your hand
 
 1. Start on **Rocky Mountain** in **04 · Operators**. Tap **Routed** to get **Manual**. This mutes modulation while the transport remains available. Choose **Overhead**, then **Inspect → Output**. Sweep **Black level** until two bright lines pull apart.
@@ -81,8 +91,9 @@ For each take keep the patch, recording, still, local track identifier and one s
 
 ## Evidence and limits
 
-All three plates use a deterministic synthetic 512² ridge and software OpenGL ES on Mesa. These are instrumented renders. The surface views use generated color and gradients, constant material means, an orthographic camera and the same display curve. The browser sky, close material tiles, final Three.js tone mapping, audio playback and Alpine erosion are outside this fixture.
+All four plates use a deterministic synthetic 512² ridge and software OpenGL ES on Mesa. These are instrumented renders. The surface views use generated color and gradients, constant material means, an orthographic camera and the same display curve. The browser sky, close material tiles, final Three.js tone mapping, audio playback and Alpine erosion are outside this fixture.
 
+- All 15 default routes moved over 960 readings of the 16-second demo at 48 kHz. At the three Snowline cues, 17.10% and then 20.34% of output-mask samples changed by more than 0.05 between adjacent frames. These fractions depend on the terrain.
 - Swapping level and kernel changed **7.52%** of 262,144 post-window mask values by more than 0.05. The absolute difference panel uses 3× display gain. This measures sensitivity. It does not rank the images.
 - Both Wet stone and Pigment tide changed rendered RGB at zero displacement. Their coverage masks matched the dry reference exactly. The Rocky Mountain patch moved 46 coverage pixels on this fixture.
 - An Afterimage stamp dropped from a peak of 1 to 0.588 after 60 steps. Mean intensity rose from 0.054 to 0.068 as the field moved. A separate uniform one-second half-life check returned 0.490 and 0.240 at ticks 60 and 120 with half-float rounding.

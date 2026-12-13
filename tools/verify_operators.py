@@ -43,7 +43,9 @@ def check(page):
     page.select_option('#patch','1')
     page.click('#play')
     page.wait_for_function('__ag.sound.listener.ready && __ag.sound.position>.5',timeout=90000)
-    page.click('#play')
+    page.click('[data-cue="9.19"]')
+    assert page.evaluate('!__ag.sound.playing && Math.abs(__ag.sound.position-9.19)<.001')
+    assert not pixels('trace')[0]
     for tap in ('0','8','9','10'):
         page.select_option('#tap',tap)
         pixels()

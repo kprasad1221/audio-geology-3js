@@ -49,3 +49,62 @@ test('static passes cache, ping-pong never reads the write target, classic bypas
   assert.equal(draw(null).length,1);assert.equal(u.deskOn.value,false);
   assert.notEqual(r.target,r.desk.result);
 });
+
+test('Moraine drives every route and gives three distinct Snowline cues', async () => {
+  const {analyzeDemo}=await import('./moraine.mjs');
+  const sample=analyzeDemo();
+  const frames=Array.from({length:960},(_,i)=>sample(i/60));
+  for(const [i,[name,,,routes]] of patches.entries()) {
+    for (const [,key] of routes) {
+      const series=frames.map(row=>row[i][key]);
+      assert.ok(Math.max(...series)-Math.min(...series)>.01,name+' '+key);
+    }
+  }
+  const expected=[.474,.550,.462];
+  [8.9,9.19,9.6].forEach((t,i)=>{
+    const [ridge,snow,wet,pigment,trace]=sample(t);
+    assert.ok(Math.abs(snow.center-expected[i])<.003);
+    assert.equal(wet.lift,0);
+    assert.equal(pigment.lift,0);
+    console.log(t,'s', {center:snow.center, width:snow.width, emboss:ridge.emboss, write:trace.drive});
+  });
+});
+
+test('a cue stops the file, restores the spectral row and resumes at the held time', async t=>{
+  const {createSound}=await import('../terrain/sound.js');
+  const {analyzePCM,detectEvents}=await import('../terrain/analysis/features.js');
+  const {compileTrack,DETECT}=await import('../terrain/response.js');
+  const previous=[globalThis.window,globalThis.Worker];
+  t.after(()=>{[globalThis.window,globalThis.Worker]=previous;});
+  let offset;
+  globalThis.window={AudioContext:class {
+    sampleRate=48000;
+    currentTime=12;
+    resume(){}
+    createAnalyser(){return {connect(){}};}
+    createBufferSource(){return {connect(){},stop(){},disconnect(){},start(_,at){offset=at;}};}
+    createBuffer(count,n,rate){
+      const channels=Array.from({length:count},()=>new Float32Array(n));
+      return {sampleRate:rate, length:n, duration:n/rate, numberOfChannels:count, getChannelData:i=>channels[i]};
+    }
+  }};
+  globalThis.Worker=class {
+    terminate(){}
+    postMessage({channels,rate}){
+      const f=analyzePCM(channels,rate);
+      this.onmessage({data:compileTrack(f,detectEvents(f,DETECT))});
+    }
+  };
+  const {r}=assemble();
+  const sound=createSound(r,()=>{},()=>{});
+  assert.equal(sound.holdAt(9.19),false);
+  assert.ok(await sound.play('demo'));
+  assert.equal(sound.holdAt(9.19),true);
+  assert.equal(sound.playing,false);
+  assert.equal(sound.position,9.19);
+  const snow=perform(preset(1),readSignals(sound.listener.history));
+  assert.ok(Math.abs(snow.center-.55)<.003);
+  assert.ok(await sound.play());
+  assert.equal(offset,9.19);
+  sound.stop();
+});

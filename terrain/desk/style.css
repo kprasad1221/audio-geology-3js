@@ -100,3 +100,8 @@ summary::marker { font-size:.7rem; color:var(--fresh) }
   .tabs button {padding-inline:.28rem}
   #desk .actions {flex-wrap:wrap}
 }
+
+#cue-tools {display:grid; gap:6px; padding:.5rem .65rem; border-radius:8px; background:#0f1521}
+#cue-tools .fader {grid-template-columns:68px 1fr 44px}
+#cue-tools p {font-size:.72rem}
+#desk #demo-cues button {flex:1; padding:.25rem; font:.73rem var(--mono); color:var(--fresh)}

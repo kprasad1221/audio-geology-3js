@@ -7,7 +7,7 @@ import { signal, clearSignalState, cookSignal } from '../src/signal.js';
 
 // A short, original listening test. First bass, then a plucked chord, then
 // a high chime. Only the decoded sound reaches the terrain, never this score.
-function makeStudy(ctx) {
+export function makeStudy(ctx) {
   const sr = ctx.sampleRate;
   const buffer = ctx.createBuffer(2, sr * 16, sr);
   const left = buffer.getChannelData(0), right = buffer.getChannelData(1);
@@ -149,8 +149,18 @@ export function createSound(relief, status, label) {
     if (steps) listener.tick(steps);
     return steps;
   }
+  // Seeking rebuilds the measured spectral row and history. Live input and
+  // unmeasured files cannot be reconstructed from a playhead alone.
+  function holdAt(t) {
+    if (source.mode !== 'file' || !listener.ready || !Number.isFinite(t)) return false;
+    stop();
+    clear();
+    source.offset = Math.max(0, Math.min(t, Math.max(0, source.buffer.duration - .001)));
+    listener.readAt(source.offset);
+    return true;
+  }
   return {
-    tick, play, stop, levels, listener,
+    tick, play, stop, holdAt, levels, listener,
     get playing() { return running; },
     get name() { return source.mode === 'mic' ? 'Microphone' : source.fileName || 'Moraine'; },
     get position() { return source.position() || 0; },

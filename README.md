@@ -8,6 +8,8 @@
 
 **First minute**　Choose **Rocky Mountain** and tap **Routed** to switch to **Manual**. Choose **Inspect**, sweep **Black level**, then swap **Level → kernel** for **Kernel → level**. Return to **Perform**. Choose **Wet stone** and orbit the same rock. Finally choose **Afterimage** and press **Strike** once without playing audio. Watch what remains.
 
+**Hold one chime**　Select **Snowline**, start **Demo** and leave **Routed** on. Wait for **Track ranges**. Tap **8.90**, **9.19** and **9.60** in **Inspect → Window**. Watch two disconnected slopes answer the same note. [Measured cue comparison](docs/terrain/performing-the-heightfield.md#hold-the-same-chime-as-study-031).
+
 **At the controls**　Try **Snowline** for a traveling elevation band and **Pigment tide** for color guided by slope. Open **Audio routes** to reassign three musical gestures. **Routed** uses the music and **Manual** holds the slider bases. **Dry** bypasses the desk under the current light. **H / Esc** expands or restores the view. **S** saves the current canvas. **Save patch** keeps the settings for another take.
 
 The renderer, maps, audio engine and three earlier response modes remain available under **03.1 · Paint**, or append `?classic` to the dev URL. Use that view for the older exercises below.

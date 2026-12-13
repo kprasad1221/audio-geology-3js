@@ -32,6 +32,11 @@ const markup=`
     <button id="strike" title="Stamp one frame into memory">Strike</button>
     <button id="freeze" title="Hold the memory buffer">Freeze</button>
     <button id="empty" title="Clear visual memory">Clear</button></div>
+  <div id="cue-tools" hidden>
+    <label class="fader"><span>Hold at (s)</span><input type="range" min="0" max="16" step=".01" id="playhead"><output id="seconds" for="playhead">0.00</output></label>
+    <div class="patchbar" id="demo-cues"><button data-cue="8.90">8.90</button><button data-cue="9.19">9.19</button><button data-cue="9.60">9.60</button></div>
+    <p>Seeking pauses playback and clears visual memory.</p>
+  </div>
   <section class="readers"><small id="mix-hint"></small>
     <div class="patchbar"><button id="solo">Inspect</button>
       <select id="tap" aria-label="Inspect a stage">${options(taps)}</select></div>
@@ -268,6 +273,11 @@ export function createPanel({viewer,sound,relief,invalidate,showStatus}){
   }
   function frame(steps){
     if(!active)return null;
+    if(sound.listener.ready && sound.duration){
+      const t=sound.position.toFixed(2);
+      $('playhead').value=t;
+      if($('seconds').value!==t) $('seconds').value=t;
+    }
     const input=readSignals(sound.listener.history);
     const values=perform(p,input);
     const modeLabel=!p.audio?'Modulation off':sound.playing?'Audio → controls':
