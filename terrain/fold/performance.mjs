@@ -1,37 +1,13 @@
 import { particleRoute, byDistance } from './routes.mjs';
+import { view } from './camera.mjs';
+export { cameras } from './camera.mjs';
+import { wind, rain } from './weather.mjs';
+
 const ease = (a, b, t) => {
   let v = Math.min(1, Math.max(0, (t - a) / (b - a)));
   return v * v * (3 - 2 * v);
 };
-const norm3 = (v) => v.map((q) => q / Math.hypot(...v));
-const dot3 = (v, w) => v[0] * w[0] + v[1] * w[1] + v[2] * w[2];
-const cross3 = (a, b) => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];
-function projection(eye, focus, fov, aspect) {
-  let z = norm3(eye.map((v, i) => v - focus[i])),
-    x = norm3(cross3([0, 1, 0], z)),
-    y = cross3(z, x);
-  let g = 1 / Math.tan((fov * Math.PI) / 360),
-    n = 0.003,
-    f = 4,
-    A = (n + f) / (n - f),
-    B = (2 * n * f) / (n - f);
-  return [
-    ...[0, 1, 2].flatMap((i) => [(x[i] * g) / aspect, y[i] * g, A * z[i], -z[i]]),
-    (-dot3(eye, x) * g) / aspect,
-    -dot3(eye, y) * g,
-    -A * dot3(eye, z) + B,
-    dot3(eye, z),
-  ];
-}
-export const cameras = [
-  [[0.705, 0.228, 0.959], [0.556, 0.056, 0.521], 42],
-  [[0.633, 0.186, 0.823], [0.49, 0.109, 0.535], 30],
-  [[0.5, 0.165, 0.84], [0.484, 0.115, 0.523], 23],
-];
+const lerp = (a, b, t) => a + (b - a) * t;
 // One continuous sweep down a spur, two forks that meet at exact knots.
 // Coordinates are normalized to the Alpine map, x east and z south.
 const trunk = [
@@ -98,10 +74,20 @@ function pathFrom(control) {
   };
   return byDistance(curve, 340);
 }
-const glow = [
-  [1, 0.64, 0.22],
-  [0.24, 0.77, 1],
-  [0.76, 0.48, 1],
+// Each route gets a cooler shadow and a warm or luminous leading edge.
+const colors = [
+  [
+    [0.95, 0.165, 0.28],
+    [1, 0.735, 0.29],
+  ],
+  [
+    [0.095, 0.31, 1],
+    [0.16, 1, 0.84],
+  ],
+  [
+    [0.225, 0.08, 1],
+    [0.89, 0.365, 0.93],
+  ],
 ];
 const beds = [trunk, ...forks].map((line, i) => {
   let path = pathFrom(line);
@@ -110,85 +96,92 @@ const beds = [trunk, ...forks].map((line, i) => {
     stream: [0, 1, 2].map((j) =>
       particleRoute(path, {
         seed: 103 + i * 17 + j * 34,
-        count: i ? 119 : 219,
-        tails: 3,
-        spacing: 0.0028,
-        drift: 0.28 + 0.046 * j,
+        count: i ? 153 : 234,
+        tails: 4,
+        spacing: 0.00185,
+        drift: 0.155 + 0.026 * j,
       }),
     ),
   };
 });
+
+// Reserve the full downhill run for notes with some weight. An answering
+// chime can break into rain, or leave one cold tributary in the shade.
+function allocation(launch, phrase) {
+  const weight = ease(0.38, 0.79, launch.bass + 0.21 * phrase.lift + 0.34 * (1 - launch.detail));
+  const chord = ease(0.63, 0.98, launch.body);
+  const air = ease(0.74, 0.95, launch.detail);
+  return [
+    0.12 + 0.83 * weight + 0.1 * (1 - air),
+    0.08 + 0.62 * air * (1 - chord * 0.85) + 0.44 * weight * phrase.bloom,
+    0.065 + 0.78 * chord * (1 - 0.81 * air) + 0.21 * weight,
+  ];
+}
+
 function dust(t, events, gain, rows, sample) {
   if (gain < 0.001) return;
-  function grain(u, v, y, s, f, c, halo) {
-    if (f < 0.003) return;
-    rows.push(u, v, y, s, ...c, f);
-    if (halo) rows.push(u, v, y, s * 5.4, ...c, f * 0.11);
-  }
-  for (let { age, strength } of events)
-    for (let [i, bed] of beds.entries()) {
-      let begin = [0, 0.392, 0.239][i],
+  for (const { age, strength } of events) {
+    const launch = sample(t - age),
+      phrase = sample.phrase(t - age);
+    const voices = allocation(launch, phrase);
+    rain(age, gain * strength, launch, phrase, rows);
+    for (let i = 0; i < beds.length; i++) {
+      const bed = beds[i],
+        [cool, warm] = colors[i];
+      const begin = [0, 0.392, 0.239][i],
         length = [1.29, 1.02, 1.05][i];
-      let head = (age - begin) / length;
-      if (head < 0 || head > 1.37) continue;
-      let launch = sample(t - age);
-      let tint = [launch.bass, launch.detail, launch.body][i];
-      let power =
-        gain *
-        strength *
-        (0.31 + 0.89 * ease(0.45, 0.99, tint)) *
-        ease(0, 0.087, head) *
-        (1 - ease(0.94, 1.35, head));
+      const head = (age - begin) / length;
+      if (head <= 0 || head >= 1.57) continue;
+      const power = gain * strength * voices[i] * ease(0, 0.19, head) * ease(1.57, 0.88, head);
+      if (power < 0.003) continue;
       bed.stream.forEach((run, j) => {
-        let f = head - j * 0.038;
-        run({ beat: age, gain: power, front: f }, (u, v, w, a, r, l, k, id) => {
-          let dist = f - l;
-          if (dist < -0.1 || dist > 0.52) return;
-          let turn = (l * 6.4 - j * 0.36 - age * 0.91) * 6.2832;
-          let curve = Math.sin(Math.PI * l),
-            curl = j * Math.sin(turn) * 0.0023 * curve;
-          let loose = Math.min(1, Math.abs(dist) * 4.0);
-          let p = (r - 0.5) * (0.0035 + loose * 0.024) * curve;
-          let rise = 0.00072 + (0.0005 + 0.008 * r * r + 0.0034 * j * (1 + Math.cos(turn))) * curve;
-          let bright = (0.17 + Math.pow(r, 3) * 1.85) * (j === 0 ? 1 : 0.67);
-          grain(
-            u + curl + p,
-            v - 0.65 * curl + p * 0.7,
-            rise,
-            2.2 + 5 * r,
-            a * bright * 1.6,
-            glow[i],
-            k === 0 && id % 3 === 0,
-          );
+        const front = head - j * 0.038;
+        run({ beat: age, gain: power, front }, (x, z, w, a, r, u, k, id) => {
+          const lag = front - u,
+            fade = ease(-0.13, -0.025, lag) * ease(0.67, 0.27, lag);
+          if (fade <= 0) return;
+          const curve = Math.sin(Math.PI * u);
+          const turn = 2 * Math.PI * (2.45 * u - j * 0.31 - age * 0.39 + 0.11 * phrase.drift);
+          const curl = j * Math.sin(turn) * 0.0035 * curve;
+          const spread = (r - 0.5) * (0.004 + 0.028 * ease(-0.1, 0.38, lag)) * curve;
+          const rise = 0.00135 + (0.0014 + 0.007 * r * r + 0.004 * j * (1 + Math.cos(turn))) * curve;
+          const v = (0.26 + r * r * r * 1.6) * (j === 0 ? 0.83 : 0.69) * a * fade;
+          if (v < 0.002) return;
+          const h = 0.13 + 0.74 * ease(0.39, -0.02, lag) + 0.12 * r;
+          const cr = lerp(cool[0], warm[0], h),
+            cg = lerp(cool[1], warm[1], h),
+            cb = lerp(cool[2], warm[2], h);
+          const px = x + curl + spread,
+            pz = z - 0.65 * curl + spread * 0.73;
+          rows.push(px, pz, rise, 1.85 + 4.2 * r, cr, cg, cb, v);
+          if (k === 0 && id % 3 === 0) rows.push(px, pz, rise, 16 + 19 * r, cr, cg, cb, v * 0.121);
         });
       });
-      // Lift a sheaf of grains from one ledge, fall under gravity and vanish at contact.
-      for (let k = 0; k < 240; k++) {
-        let u = head - (0.23 * k) / 239;
-        if (u < 0 || u > 1) continue;
-        let [x, z] = bed.path(u),
-          v = k / 239;
-        grain(x, z, 0.0028, 2.1 + 2.8 * (1 - v), power * 0.53 * (1 - v) * (1 - v), glow[i], k % 8 === 0);
-      }
-      let landing = i ? 0.62 : 0.493;
-      for (let k = 0; k < 124; k++) {
-        let r = (k * 0.618033989) % 1,
-          side = Math.sin(k * 873.12),
-          f = (head - landing - r * 0.132) / (0.37 + 0.071 * side);
-        if (f < 0 || f >= 1) continue;
-        let [u, v] = bed.path(landing + (k % 7) * 0.003 + (0.073 + 0.14 * r) * f);
-        let h = 0.001 + (0.012 + 0.055 * r * r) * (4 * f * (1 - f));
-        grain(
-          u + side * f * 0.014,
-          v + Math.sin(k * 32.44) * f * 0.019,
-          h,
-          2 + r * 5.6,
-          power * (1 - 0.7 * f) * (0.62 + 1.61 * r),
-          glow[i],
-          k % 4 === 0,
-        );
+      // Laminar threads moving toward the light, each with a different delay.
+      for (let strand = 0; strand < 5; strand++) {
+        const p = [0, 0, 0];
+        for (let k = 0; k < 130; k++) {
+          const v = k / 129,
+            u = head - 0.39 * v - 0.014 * strand;
+          if (u <= 0 || u >= 1) continue;
+          bed.path(u, p);
+          const spin = 6.28 * (strand * 0.21 + 0.91 * u - 0.41 * age);
+          const w = 0.005 * Math.sin(Math.PI * u) * (0.29 + v) * strand * 0.46;
+          const a = power * (1 - v) ** 2 * 0.25 * ease(0, 0.04, u) * ease(1, 0.9, u);
+          rows.push(
+            p[0] + w * Math.sin(spin),
+            p[1] - 0.38 * w * Math.sin(spin),
+            0.002 + w * (1.24 + Math.cos(spin)),
+            3.65 - 1.7 * v,
+            lerp(warm[0], cool[0], v),
+            lerp(warm[1], cool[1], v),
+            lerp(warm[2], cool[2], v),
+            a,
+          );
+        }
       }
     }
+  }
 }
 // The last bright point in the first pass faded inland. Let the same onset
 // reach the water and open two shallow arcs. Shore is an optional study.
@@ -205,14 +198,14 @@ const bank = pathFrom([
 function arrivals(t, events, gain, rows, sample) {
   for (let { age, strength } of events) {
     if (age < 1.052 || age > 2.135 || gain === 0) continue;
-    const level = gain * strength * (0.35 + 0.74 * ease(0.45, 0.95, sample(t - age).bass));
+    const level = gain * strength * allocation(sample(t - age), sample.phrase(t - age))[0];
     let f = (age - 1.052) / 0.319;
     for (let j = 0; j < 530; j++) {
       let a = f - j * 0.00152;
       if (a < 0 || a > 1) continue;
       let r = 0.5 + 0.5 * Math.cos(2348.5 * Math.sin(j * 297)),
         [x, z] = bank(a);
-      let power = level * ease(0, 0.32, a) * ease(0.765, 0, f - a);
+      let power = level * ease(0, 0.32, a) * ease(0.765, 0, f - a) * ease(1, 0.9, a);
       let drift = Math.sin(j * 2347.57) * 0.0026 * Math.sin(a * 3.1416);
       rows.push(
         x + drift,
@@ -222,7 +215,7 @@ function arrivals(t, events, gain, rows, sample) {
         1,
         0.65,
         0.28,
-        power * (0.22 + 0.58 * r),
+        power * (0.12 + 0.37 * r),
       );
       if (j % 7 === 0) rows.push(x + drift, z - drift, 0.002, 25, 1, 0.48, 0.19, power * 0.051);
     }
@@ -251,75 +244,104 @@ function arrivals(t, events, gain, rows, sample) {
           z,
           hop,
           1.5 + 3.2 * r,
-          1 - 0.49 * u,
+          1 - 0.86 * u,
           0.72 + 0.17 * u,
-          0.36 + 0.64 * u,
-          glint * (0.13 + 0.96 * r ** 4),
+          0.36 + 0.64 * ease(0, 0.61, u),
+          glint * (0.076 + 0.58 * r ** 4),
         );
-        if (j % 5 === 0) rows.push(x, z, hop, 17, 1, 0.54, 0.2, glint * 0.068);
+        if (j % 5 === 0) rows.push(x, z, hop, 17, 1, 0.54, 0.2, glint * 0.035);
       }
   }
 }
-export function frame(sample, time, opts = {}) {
-  let {
-    cam = 0,
-    aspect = 16 / 9,
+
+// In the live player reuse a packed staging buffer instead of creating
+// several megabytes of transient arrays at every redraw. Offline comparisons
+// omit the buffer so the caller can retain each independently.
+export function pointBuffer() {
+  let data = new Float32Array(8 * 24576),
+    n = 0;
+  return {
+    begin(header) {
+      data.set(header);
+      n = header.length;
+    },
+    push(x, z, y, width, r, g, b, a) {
+      if (n + 8 > data.length) {
+        const larger = new Float32Array(data.length * 2);
+        larger.set(data);
+        data = larger;
+      }
+      data[n++] = x;
+      data[n++] = z;
+      data[n++] = y;
+      data[n++] = width;
+      data[n++] = r;
+      data[n++] = g;
+      data[n++] = b;
+      data[n++] = a;
+    },
+    finish() {
+      return data.subarray(0, n);
+    },
+  };
+}
+export function frame(sample, time, opts = {}, rows = pointBuffer()) {
+  const {
     scale = 1,
     fold = 0.86,
     fine = 0.64,
     detail = 0.82,
     particles = 1,
     center = 0.54,
-    band = 0.44,
+    band = 0.255,
     mode = 0,
     manual = false,
-    yaw = 0,
-    tilt = 0,
-    zoom = 1,
     blend = 0.7,
+    phrasing = 1,
   } = opts;
-  let [eye, target, fov] = cameras[cam],
-    dx = eye[0] - target[0],
-    dz = eye[2] - target[2];
-  eye = [
-    target[0] + dx * Math.cos(yaw) + dz * Math.sin(yaw),
-    eye[1] + tilt,
-    target[2] + dz * Math.cos(yaw) - dx * Math.sin(yaw),
-  ];
-  // A short causal average softens sharp changes of shape. Timing of grains stays independent.
+  const { eye, vp } = view(opts);
+  const q = sample(time),
+    p = sample.phrase(time);
+  // Compare the short response in 05 with longer gestures. Only the short
+  // response needs to sample individual bands in the render loop.
+  const mix = (a, b) => lerp(a, b, phrasing);
   const smooth = (t, key, a, b) =>
     [0, 0.036, 0.072, 0.108, 0.144].reduce(
       (sum, lag, i) => sum + [0.24, 0.285, 0.22, 0.16, 0.095][i] * ease(a, b, sample(t - lag)[key]),
       0,
     );
-  let q = sample(time),
-    low = smooth(time, 'bass', 0.38, 0.99),
-    mid = smooth(time, 'body', 0.54, 0.97),
-    top = ease(0.43, 1, q.detail);
-  let amt = manual ? fold : fold * (0.86 * low + 0.18 * mid),
-    b = manual ? blend : mid * blend,
-    micro = manual ? detail : top * detail;
-  const vp = projection(eye, target, Math.min(77, fov * zoom * Math.max(1, 1.43 / aspect)), aspect);
-  const delayed = (dt) =>
-    manual ? fold : fold * (0.86 * smooth(time - dt, 'bass', 0.38, 0.99) + 0.18 * mid);
-  let rows = [
+  const mid = phrasing < 1 ? smooth(time, 'body', 0.54, 0.97) : 0;
+  const top = phrasing < 1 ? ease(0.43, 1, q.detail) : 0;
+  const lift = (lag) => {
+    if (manual) return fold;
+    const quick = phrasing < 1 ? 0.86 * smooth(time - lag, 'bass', 0.38, 0.99) + 0.18 * mid : 0;
+    const long = sample.phrase(Math.max(0, time - lag * 1.55));
+    return fold * mix(quick, long.lift);
+  };
+  const spires = manual ? blend : blend * mix(mid, p.spire);
+  const normals = manual ? detail : detail * mix(top, 0.76 * p.relief + 0.24 * p.glint);
+  const height = manual ? center : Math.min(1, Math.max(0, center + phrasing * (p.height - 0.54)));
+  rows.begin([
     ...vp,
     ...eye,
     scale,
-    amt,
-    b,
-    micro,
+    lift(0),
+    spires,
+    normals,
     particles,
     0.147,
     mode,
-    center,
+    height,
     band,
-    delayed(0.145),
-    delayed(0.29),
-    top,
-    manual ? fine : fine * top,
-  ];
-  if (mode === 0) dust(time, q.events, particles, rows, sample);
-  if (mode === 0 && opts.shore) arrivals(time, q.events, particles, rows, sample);
-  return new Float32Array(rows);
+    lift(0.145),
+    lift(0.29),
+    manual ? 0 : p.bloom,
+    manual ? fine : fine * mix(top, p.relief),
+  ]);
+  if (mode === 0 && particles > 0) {
+    wind(time, particles, p, rows);
+    dust(time, q.events, particles, rows, sample);
+    if (opts.shore) arrivals(time, q.events, particles, rows, sample);
+  }
+  return rows.finish();
 }

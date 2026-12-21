@@ -3,14 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Spectral Geology 05 — A fold above the lake</title>
+    <title>Spectral Geology 05.1 — Weather on the ridge</title>
     <link rel="stylesheet" href="./fold/style.css" />
   </head>
   <body>
     <main>
       <header>
         <div>
-          <div class="tag" style="margin-bottom: 6px">Pixel Rhythms Labs &nbsp; / &nbsp; Study 05</div>
+          <div class="tag" style="margin-bottom: 6px">Pixel Rhythms Labs &nbsp; / &nbsp; Study 05.1</div>
           <h1>Spectral Geology</h1>
         </div>
         <div id="ctrl">
@@ -31,6 +31,10 @@
                 <option>Face</option>
                 <option>Crest</option>
               </select>
+              <button id="overhead" title="See the whole Alpine map from above">Overhead</button>
+              <button id="reframe" title="Return to the selected view without changing the music">
+                Reframe
+              </button>
               <select id="pass" aria-label="Surface view">
                 <option>Alpenglow</option>
                 <option>Signed lift</option>
@@ -66,7 +70,7 @@
           <div class="tabs" id="moments"><span class="quiet">Hold a note</span></div>
         </div>
         <aside>
-          <div class="row"><h2>A fold above the lake</h2></div>
+          <div class="row"><h2>Weather on the ridge</h2></div>
           <div class="tabs" style="margin: 14px 0 10px">
             <button id="sound">Music</button><button id="hand">Manual</button>
           </div>
@@ -80,8 +84,8 @@
       </div>
       <footer>
         <span
-          >Drag to orbit &nbsp; / &nbsp; Scroll to zoom &nbsp; / &nbsp; Space plays &nbsp; / &nbsp; H
-          hides the controls</span
+          >Drag to orbit · Right-drag to pan · Alt-click to focus · Scroll or pinch to zoom · Space plays
+          · H hides controls</span
         ><span
           ><a href="./index.html?classic">03.1 · Paint</a> &nbsp; / &nbsp;
           <a

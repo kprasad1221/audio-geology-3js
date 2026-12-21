@@ -1,4 +1,5 @@
-import { frame } from './performance.mjs';
+import { createCamera } from './camera.mjs';
+import { frame, pointBuffer } from './performance.mjs';
 import { sampler } from './audio.mjs';
 import { demoAudio } from './demo.mjs';
 import { renderer } from './render.mjs';
@@ -16,7 +17,8 @@ const defaults = {
   detail: 0.82,
   particles: 1,
   center: 0.54,
-  band: 0.44,
+  band: 0.255,
+  phrasing: 1,
   mode: 0,
   cam: 1,
   manual: false,
@@ -51,12 +53,12 @@ const takes = [
   [
     'Grains',
     { ...dry, particles: 1 },
-    'One attack opens a route along the stationary rock. The paths and release times were drawn for this map.',
+    'Watch the wind cross the saddle and the rain fall into shadow. The rock holds still.',
   ],
   [
     'Together',
     { shore: false },
-    'Hold 4.51 s. Follow the violet fork to the left and the gold grains down the middle. Compare with Original at the same instant.',
+    'Hold 4.51 s for the split. At 6.87 s, a shower crosses the ridge as the gold fades. Try playing from 3.92 s.',
   ],
   [
     'Shore',
@@ -65,6 +67,7 @@ const takes = [
   ],
 ];
 const ranges = [
+  ['phrasing', 'Phrasing', 0, 1, 0.01],
   ['fold', 'Fold', 0, 1.25, 0.01],
   ['blend', 'Spires mix', 0, 1, 0.01],
   ['fine', 'Fine cut', 0, 1.8, 0.01],
@@ -83,13 +86,11 @@ let opts = { ...defaults },
   demo = true,
   cues = [],
   opening = 0,
-  drag,
   url,
   queued = false,
   gallery = false;
-let yaw = 0,
-  tilt = 0,
-  zoom = 1;
+const camera = createCamera(canvas, schedule);
+const points = pointBuffer();
 function clampTo(x, a, b) {
   return Math.min(b, Math.max(a, x));
 }
@@ -103,7 +104,7 @@ function schedule() {
     requestAnimationFrame(paintScreen);
   }
 }
-function paintScreen() {
+function paintScreen(now) {
   queued = false;
   if (!draw || !sample) return;
   if (!player.paused) current = player.currentTime;
@@ -115,20 +116,25 @@ function paintScreen() {
     canvas.width = Math.round(A * d);
     canvas.height = Math.round(B * d);
   }
-  const data = frame(sample, current, {
-    ...opts,
-    yaw,
-    tilt,
-    zoom,
-    aspect: A / B,
-    scale: canvas.height / 720,
-  });
+  const data = frame(
+    sample,
+    current,
+    {
+      ...opts,
+      ...camera.update(now),
+      aspect: A / B,
+      scale: canvas.height / 720,
+    },
+    points,
+  );
   draw(data);
   seek.value = current;
   $('time').textContent = current.toFixed(2) + ' / ' + duration.toFixed(duration === 18 ? 0 : 1) + ' s';
   let description = [
-    'Fold at the middle of the ridge ' +
+    'Fold ' +
       data[28].toFixed(2) +
+      '   /   Elevation ' +
+      data[26].toFixed(2) +
       '   /   Spires ' +
       data[21].toFixed(2) +
       '   /   Fine cut ' +
@@ -151,11 +157,12 @@ function controlState() {
   $('camera').selectedIndex = opts.cam;
   $('pass').selectedIndex = opts.mode;
   for (let b of $('presets').children) b.setAttribute('aria-pressed', b.textContent === name);
+  $('phrasing').disabled = opts.manual;
   $('sound').setAttribute('aria-pressed', !opts.manual);
   $('hand').setAttribute('aria-pressed', opts.manual);
   $('how').textContent = opts.manual
-    ? 'The sliders hold the shape. Grains still follow attacks in the sound.'
-    : 'The music moves the surface. The sliders set how far it can go.';
+    ? 'The sliders hold the shape. Wind and rain still follow the music.'
+    : 'Raise Phrasing to let the ridge rise over several notes. At zero it follows each beat.';
   schedule();
 }
 function choose(i) {
@@ -230,9 +237,10 @@ for (let [key, title, min, max, step] of ranges) {
   };
 }
 function home() {
-  yaw = tilt = 0;
-  zoom = 1;
+  camera.reset(opts.cam);
 }
+$('overhead').onclick = () => camera.overhead();
+$('reframe').onclick = home;
 $('hand').onclick = () => {
   opts.manual = true;
   setCustom();
@@ -251,8 +259,8 @@ $('pass').onchange = (e) => {
   schedule();
 };
 $('reset').onclick = () => {
-  home();
   opts.cam = 1;
+  home();
   choose(6);
   hold(opening);
 };
@@ -297,7 +305,7 @@ async function assign(file, mono, title, isDemo) {
     [0.425, 2.095, 3.759, 5.428].every((t, i) => Math.abs(track.onset[i]?.time - t) < 0.02);
   opening = demo ? 8.75 : original ? 4.51 : 0;
   if (demo) cues = [0, 0.505, 1.2, 4, 8.75, 8.9, 9.19, 9.5, 9.6];
-  else if (original) cues = [0, 2.5, 4.015, 4.51, 4.78, 5.125, 5.36, 8.75, 11.0];
+  else if (original) cues = [0, 2.5, 3.92, 4.015, 4.51, 4.78, 5.125, 5.36, 6.87, 8.75, 11.0, 16.25];
   else {
     const times = track.onset.map((e) => e.time).filter((t) => t + 1.52 < duration);
     const beats = times.length > 2 ? [times[0], times[Math.floor(times.length / 2)]] : times;
@@ -314,8 +322,8 @@ async function assign(file, mono, title, isDemo) {
   };
   player.src = url;
   player.load();
-  home();
   opts.cam = 1;
+  home();
   markers();
   choose(6);
 }
@@ -408,32 +416,11 @@ window.addEventListener('keydown', (e) => {
     $('listen').click();
   }
 });
-canvas.onpointerdown = (e) => {
-  drag = [e.clientX, e.clientY, yaw, tilt];
-  canvas.setPointerCapture(e.pointerId);
-};
-canvas.onpointermove = (e) => {
-  if (drag) {
-    yaw = clampTo(drag[2] - (e.clientX - drag[0]) * 0.0016, -0.38, 0.34);
-    tilt = clampTo(drag[3] + (e.clientY - drag[1]) * 0.0003, -0.045, 0.075);
-    schedule();
-  }
-};
-canvas.onlostpointercapture = () => (drag = null);
-canvas.onwheel = (e) => {
-  e.preventDefault();
-  zoom = clampTo(zoom * Math.exp(0.00055 * e.deltaY), 0.55, 1.24);
-  schedule();
-};
-canvas.ondblclick = () => {
-  home();
-  schedule();
-};
 new ResizeObserver(schedule).observe(canvas);
 async function start() {
   busy('Opening the Alpine maps…');
   try {
-    draw = await renderer(canvas, showMessage);
+    draw = await renderer(canvas, showMessage, camera);
     await loadDemo();
     paintScreen();
   } catch (err) {
@@ -441,7 +428,18 @@ async function start() {
     gallery = true;
     draw = null;
     showMessage('');
-    for (let id of ['screenGL', 'hide', 'camera', 'pass', 'load', 'demo', 'moments', 'reset'])
+    for (let id of [
+      'screenGL',
+      'hide',
+      'camera',
+      'overhead',
+      'reframe',
+      'pass',
+      'load',
+      'demo',
+      'moments',
+      'reset',
+    ])
       $(id).hidden = true;
     for (let el of document.querySelectorAll('aside,section,footer span:first-child')) el.hidden = true;
     $('deck').style.display = 'block';

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { demoAudio } from '../terrain/fold/demo.mjs';
 import { measureTrack, sampler } from '../terrain/fold/audio.mjs';
-import { frame } from '../terrain/fold/performance.mjs';
+import { frame, pointBuffer } from '../terrain/fold/performance.mjs';
 
 const { file, mono } = demoAudio();
 const track = measureTrack(mono, 48000);
@@ -60,4 +60,38 @@ test('normal shading, fine displacement and particles are separable', () => {
   const grains = frame(sample, 8.75, { ...still, particles: 1 });
   assert.ok(grains.length > 32);
   for (const mode of [1, 2, 3]) assert.equal(frame(sample, 8.75, { mode, shore: true }).length, 32);
+});
+
+test('live buffer reuse keeps a seek exact and clears a previously full sky', () => {
+  const buffer = pointBuffer();
+  const sky = frame(sample, 9.19, {}, buffer);
+  assert.ok(sky.length > 32);
+  assert.deepEqual(sky, frame(sample, 9.19));
+  const still = frame(sample, 8.75, { particles: 0 }, buffer);
+  assert.equal(still.length, 32);
+  assert.deepEqual(frame(sample, 9.19, {}, buffer), frame(sample, 9.19));
+});
+
+test('phrasing changes the elevation band and leaves manual settings untouched', () => {
+  const quick = frame(sample, 8.75, { phrasing: 0 });
+  const slow = frame(sample, 8.75, { phrasing: 1 });
+  assert.ok(slow[26] > quick[26] + 0.04);
+  assert.deepEqual(quick.subarray(32), slow.subarray(32));
+  assert.deepEqual(
+    frame(sample, 8.75, { manual: true, phrasing: 0 }),
+    frame(sample, 8.75, { manual: true, phrasing: 1 }),
+  );
+});
+
+test('a bright attack emits falling streaks, airborne dust and surface-bound grains', () => {
+  const data = frame(sample, 3.14);
+  let rain = 0,
+    wind = 0,
+    rock = 0;
+  for (let j = 32; j < data.length; j += 8) {
+    if (data[j + 3] < 0) ++rain;
+    else if (data[j + 2] < 0) ++wind;
+    else ++rock;
+  }
+  assert.ok(rain > 0 && wind > 0 && rock > 0);
 });

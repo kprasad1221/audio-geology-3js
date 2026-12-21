@@ -34,7 +34,7 @@ async function loadAlpine(progress) {
   ];
 }
 
-export async function renderer(canvas, progress) {
+export async function renderer(canvas, progress, camera) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: true, depth: true });
   if (!gl || !gl.getExtension('OES_texture_float_linear'))
     throw Error(
@@ -55,11 +55,19 @@ export async function renderer(canvas, progress) {
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
     gl.useProgram(p);
     const loc = (n) => gl.getUniformLocation(p, n);
-    ['uMap', 'uColor', 'uDetail'].forEach((n, i) => gl.uniform1i(loc(n), i));
+    ['uMap', 'uColor', 'uDetail', 'uSpill'].forEach((n, i) => gl.uniform1i(loc(n), i));
+    const sky = loc('uSky'),
+      deposit = loc('uDeposit'),
+      aspect = loc('uAspect');
     const vp = loc('uVP'),
       uniforms = ['uEye', 'uDrive', 'uParams', 'uMore'].map(loc);
-    return (data) => {
+    return (data, auxiliary = false) => {
       gl.useProgram(p);
+      if (name === 'land') gl.uniform1i(sky, auxiliary ? 1 : 0);
+      else {
+        gl.uniform1i(deposit, auxiliary ? 1 : 0);
+        gl.uniform1f(aspect, canvas.width / canvas.height);
+      }
       gl.uniformMatrix4fv(vp, false, data.subarray(0, 16));
       uniforms.forEach((l, i) => gl.uniform4fv(l, data.subarray(16 + 4 * i, 20 + 4 * i)));
     };
@@ -68,6 +76,7 @@ export async function renderer(canvas, progress) {
     particles = program('point');
   for (const [i, { n, data }] of (await loadAlpine(progress)).entries()) {
     const fp = i === 0;
+    if (fp) camera.setTerrain(data, n);
     gl.activeTexture(gl.TEXTURE0 + i);
     const t = gl.TEXTURE_2D;
     gl.bindTexture(t, gl.createTexture());
@@ -87,6 +96,24 @@ export async function renderer(canvas, progress) {
     gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, fp ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR);
     if (!fp) gl.generateMipmap(t);
   }
+  // Project the point cloud onto a small texture in terrain coordinates.
+  // Clear it on each draw. No history buffer means that scrubbing backwards
+  // deposits exactly the same light as playing forward.
+  const size = 512;
+  gl.activeTexture(gl.TEXTURE3);
+  const spill = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, spill);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  for (const param of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
+    gl.texParameteri(gl.TEXTURE_2D, param, gl.CLAMP_TO_EDGE);
+  for (const param of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER])
+    gl.texParameteri(gl.TEXTURE_2D, param, gl.LINEAR);
+  const target = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, spill, 0);
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)
+    throw Error('Unable to allocate reflected light map');
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   const n = 640,
     verts = new Float32Array((n + 1) ** 2 * 2),
     ids = new Uint32Array(6 * n * n);
@@ -122,28 +149,43 @@ export async function renderer(canvas, progress) {
     gl.enableVertexAttribArray(i);
     gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, 16 * i);
   }
-  gl.enable(gl.DEPTH_TEST);
   gl.blendFunc(gl.ONE, gl.ONE);
-  gl.clearColor(0.125, 0.105, 0.18, 1);
+  gl.clearColor(0, 0, 0, 1);
   if (gl.getError()) throw Error('The map data could not be loaded. Check available graphics memory.');
   return (data) => {
+    const count = (data.length - 32) / 8;
+    gl.disable(gl.DEPTH_TEST);
+    gl.depthMask(false);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+    gl.viewport(0, 0, size, size);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    if (count) {
+      gl.enable(gl.BLEND);
+      particles(data, true);
+      gl.bindVertexArray(points);
+      gl.bindBuffer(gl.ARRAY_BUFFER, dots);
+      gl.bufferData(gl.ARRAY_BUFFER, data.subarray(32), gl.STREAM_DRAW);
+      gl.drawArrays(gl.POINTS, 0, count);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.disable(gl.BLEND);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.depthMask(true);
-    gl.depthFunc(gl.LESS);
-    gl.disable(gl.BLEND);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    land(data);
     gl.bindVertexArray(rock);
+    land(data, true);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LESS);
+    land(data);
     gl.drawElements(gl.TRIANGLES, ids.length, gl.UNSIGNED_INT, 0);
-    if (data.length > 32) {
+    if (count) {
       gl.enable(gl.BLEND);
       gl.depthMask(false);
       gl.depthFunc(gl.LEQUAL);
       particles(data);
       gl.bindVertexArray(points);
-      gl.bindBuffer(gl.ARRAY_BUFFER, dots);
-      gl.bufferData(gl.ARRAY_BUFFER, data.subarray(32), gl.DYNAMIC_DRAW);
-      gl.drawArrays(gl.POINTS, 0, (data.length - 32) / 8);
+      gl.drawArrays(gl.POINTS, 0, count);
     }
   };
 }

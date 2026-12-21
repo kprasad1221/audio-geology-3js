@@ -1,3 +1,4 @@
+uniform sampler2D uSpill;
 in vec3 wp;
 in float border;
 out vec4 outColor;
@@ -17,7 +18,7 @@ float cloudBand(vec2 st){
 }
 vec3 sky(vec3 d) {
   float rim=exp(-max(d.y+.121,0.)*7.4);
-  vec3 blue=mix(vec3(.087,.088,.194),vec3(.84,.51,.48),rim);
+  vec3 blue=mix(vec3(.042,.059,.176),vec3(.62,.395,.52),rim);
   vec2 uv=d.xy*vec2(5.,29.)+vec2(4.3,17.);
   uv.y+=.44*sin(uv.x*.8)+.63*cloudBand(uv*.8);
   float n=0.,a=.47;
@@ -25,16 +26,26 @@ vec3 sky(vec3 d) {
   for(int i=0;i<6;i++){n+=a*cloudBand(uv);a*=.56;uv=rot*uv*2.06;}
   float cloud=smoothstep(.28,.75,n);
   float hot=exp(-abs(d.x-.05)*3.9);
-  float sunspot=length(d.xy-vec2(.05,-.04));
-  blue+=vec3(.17,.112,.139)*(cloud-.3)*(.32+rim);
-  return blue+vec3(.49,.345,.22)*pow(rim,.65)*hot+vec3(.37,.33,.26)*exp(-sunspot*18.);
+  float sunspot=distance(d,normalize(vec3(.05,-.04,-1.)));
+  blue+=vec3(.005,.036,.096)*uMore.z*(1.-.6*rim);
+  hot*=smoothstep(-.45,.46,-d.z);
+  blue+=vec3(.123,.091,.145)*(cloud-.3)*(.32+rim);
+  return blue+vec3(.51,.312,.19)*pow(rim,.65)*hot+vec3(.37,.33,.26)*exp(-sunspot*18.);
 }
 void main(){
    vec2 uv=wp.xz;
    vec3 V=normalize(uEye.xyz-wp);
    float speck=(hash(gl_FragCoord.xy)-.5)*.012;
-   vec3 air=mix(vec3(.30,.251,.389),vec3(.95,.626,.544),exp(-max(0.,.11-V.y)*5.));
-   if(border>0.) {outColor=vec4(sky(-V)+speck,1.);return;}
+   vec3 air=mix(vec3(.208,.207,.378),vec3(.892,.536,.541),exp(-max(0.,.11-V.y)*5.));
+   if(border>1.5){
+     vec3 c=sky(-V);
+     c=mix(c,vec3(.19,.16,.28),smoothstep(.11,.55,V.y));
+     outColor=vec4(c+speck,1.);return;
+   }
+   if(border>0.) {
+     vec3 base=mix(vec3(.13,.104,.178),vec3(.273,.21,.26),smoothstep(-.06,.143,wp.y));
+     outColor=vec4(base+speck,1.);return;
+   }
    float d=distance(wp,uEye.xyz);
    vec4 map=textureLod(uMap,uv,0.);
    vec4 base=texture(uColor,uv);
@@ -82,25 +93,36 @@ void main(){
    float occl=mix(.63,1.,norm.a)*(.73+.27*N.y);
    vec3 bounce=vec3(.054,.068,.131)+vec3(.165,.174,.25)*N.y;
    vec3 amb=occl*(bounce+vec3(.10,.048,.036)*sat(-N.x));
-   vec3 col=pigment*(amb+vec3(1.32,1.018,.80)*(ndl*visible));
-   col+=vec3(.018,.015,.032);
+   vec3 col=pigment*(amb+vec3(1.26,.975,.815)*(ndl*visible));
+   col+=vec3(.015,.013,.027);
    float fres=pow(1.-facing,3.);
    col+=fres*(.07+.17*visible)*vec3(.49,.56,.95);
    float polish=pow(sat(dot(reflect(-V,N),sun)),28.);
-   col+=vec3(1.,.68,.42)*visible*polish*.39;
+   col+=vec3(1.,.71,.57)*visible*polish*.26;
    vec3 R=reflect(-V,N);
-   vec3 lake=mix(vec3(.05,.08,.143),vec3(.78,.55,.6)*exp(-max(.0,R.y)*3.3),.22+.64*fres);
+   vec3 lake=mix(vec3(.05,.08,.143),vec3(.44,.397,.61)*exp(-max(.0,R.y)*3.3),.22+.64*fres);
    lake+=vec3(.65,.35,.18)*visible*smoothstep(.46,.95,1.-abs(R.x-.13))*pow(1.-abs(R.y),3.);
-   lake+=vec3(.48,.31,.133)*max(0.,wave.y*.57)*visible;
+   lake+=vec3(.376,.218,.145)*max(0.,wave.y*.57)*visible;
    float river=1.-smoothstep(.614,.672,uv.y);
    lake+=vec3(.85,.57,.35)*river*(.73+wave.x);
-   lake+=vec3(.55,.395,.29)*exp(-abs(R.x-.13)*6.)*(.56+wave.x)*(.69+wave.y);
-   lake+=vec3(.15,.134,.154)*(.4+wave.y);
+   lake+=vec3(.437,.299,.251)*exp(-abs(R.x-.13)*6.)*(.56+wave.x)*(.69+wave.y);
+   lake+=vec3(.094,.117,.16)*(.4+wave.y);
    col=mix(col,lake,water);
+   // The same points that cross a gully also tint the surrounding stone.
+   // Refract this light subtly in the rippled lake. Diagnostic passes
+   // retain their unlit colors.
+   vec2 spillUV=uv+water*wave*.009;
+   vec3 light=texture(uSpill,spillUV).rgb;
+   col+=light*(.33+.67*occl)*(.45+.55*(1.-ndl))*(.71-.28*water);
+   col+=vec3(.009,.028,.065)*uMore.z*(1.-ndl)*(.4+occl);
+
    float mist=smoothstep(.32,1.02,d)*.78;
    mist+=.195*smoothstep(.51,.99,d)*(1.-smoothstep(.0,.14,wp.y));
+   // Keep relief readable when orbiting high above the map.
+   mist*=1.-.93*smoothstep(.26,.73,V.y);
+   mist*=1.-.71*smoothstep(.79,1.52,uEye.y);
    col=mix(col,air,clamp(mist,0.,1.));
-   col=col/(1.+.355*col)*1.16;
+   col=col/(1.+.395*col)*1.13;
    if(uParams.y>0.5 && uParams.y<1.5) {
      float f=(surface(map,uv)-map.x)*6.;
      col=mix(vec3(.038,.046,.09),f>0.?vec3(1.,.67,.29):vec3(.24,.69,1.),sat(abs(f)))+.07*ndl;

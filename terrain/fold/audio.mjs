@@ -25,6 +25,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 */
+import { preparePhrases, phraseAt } from './phrasing.mjs';
 import { fft, hann } from '../analysis/fft.js';
 import { BIAS, bandWeights, OnsetDetector } from '../analysis/features.js';
 import { measureVoiceRanges, remapLevel } from '../analysis/range.js';
@@ -137,11 +138,12 @@ export function measureTrack(samples, sampleRate) {
     }
   }
   const onset = select(candidates, levels, hop, duration);
-  return { rows, frames, onset, duration, hop };
+  return preparePhrases({ rows, frames, onset, duration, hop });
 }
 
-export function sampler({ rows, frames, onset, duration, hop }) {
-  return function sample(t) {
+export function sampler(track) {
+  const { rows, frames, onset, duration, hop } = track;
+  function sample(t) {
     if (!Number.isFinite(t) || t < 0 || t > duration) return { bass: 0, body: 0, detail: 0, events: [] };
     const f = t / hop,
       i = Math.floor(f),
@@ -149,11 +151,21 @@ export function sampler({ rows, frames, onset, duration, hop }) {
       b = Math.min(frames - 1, i + 1) * 3;
     const value = (k) => rows[a + k] + (rows[b + k] - rows[a + k]) * (f - i);
     const events = [];
-    for (const { time, strength } of onset) {
+    let lo = 0,
+      hi = onset.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (onset[mid].time < t - 2.2) lo = mid + 1;
+      else hi = mid;
+    }
+    for (let j = lo; j < onset.length; j++) {
+      const { time, strength } = onset[j];
       const age = t - time;
       if (age < 0) break;
       if (age <= 2.2) events.push({ age, strength });
     }
     return { bass: value(0), body: value(1), detail: value(2), events };
-  };
+  }
+  sample.phrase = (t) => phraseAt(track, t);
+  return sample;
 }

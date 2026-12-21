@@ -1,10 +1,17 @@
-# Spectral Geology · Study 05 — A fold above the lake
+# Spectral Geology · Study 05.1 — Weather on the ridge
 
 ![A stream of gold grains crosses a violet ridge above the Alpine lake](terrain/fold/stills/together.jpg)
 
-**Can you see the ridge move, or is the light changing?** Hold one note. Switch between **Original**, **Normals** and **Fine cut**. Keep your eye on the notch in the skyline. Then choose **Grains** and watch a single attack divide as it travels down the rock.
+**What can move while the rock rests?** The ridge takes several notes to rise and settle. A gust crosses the saddle. A bright attack can fall as blue rain, and a heavier note can send a gold stream toward the lake. The light colors the stone as it passes.
 
 ## Run Study 05
+
+**Already on the Study 05 branch?** Stop the development server, then run these commands from the repository root. The dependencies and terrain submodule are unchanged since [the first pass](https://github.com/kprasad1221/audio-geology-3js/tree/07ad4c254f8bed3b96b7ca61fc4dd87cf54b2885).
+
+```sh
+git pull --ff-only
+npm run dev:05
+```
 
 Use Node.js 22 or 24 and a hardware-accelerated browser with WebGL 2 and linear filtering for floating-point textures. The Alpine maps live in a Git submodule, which GitHub’s source ZIP omits.
 
@@ -30,6 +37,10 @@ npm run dev:05
 
 Vite opens `/fold.html`. If the browser stays closed, append `fold.html` to the local URL printed in the terminal. Later, use `git pull --ff-only` on the Study 05 branch to pick up new commits. The regular `npm run dev` still serves Study 04 at the root. Its terrain picker, operator desk and **03.1 · Paint** remain available.
 
+## Pick a view
+
+Drag to orbit freely. Right-drag or Shift-drag to pan, and scroll to move closer. On touchscreens, drag with one finger to orbit or two fingers to pan and pinch. Alt-click the rock to set a new pivot on the underlying terrain. The pivot stays still when the ridge moves. **Overhead** opens the whole map. **Reframe** or double-click restores the selected camera without disturbing playback.
+
 ## Listen to one phrase
 
 The study opens paused on **Moraine**. Use **Play** or drag the time slider. **Open audio** measures a local recording in this browser. **Demo** restores Moraine. Only the synthesized demo is bundled. The stills show a separate recorded performance.
@@ -41,12 +52,14 @@ The study opens paused on **Moraine**. Use **Play** or drag the time slider. **O
 | 9.19 s | Grains → Together | The same attack runs down a fixed face, then down a moving one. |
 | 9.5 s | Shore → Together → Shore | Watch the bank in **Valley**. A trail meets the water and opens two arcs. |
 
-**Music** lets the track drive the surface. **Manual** holds the shape while grains follow detected attacks. **Elevation** and **Half-width** narrow the affected rock. Drag to orbit, scroll to zoom and press **H** to expand the canvas.
+**Music** lets the track drive the surface. Set **Phrasing** to zero for the earlier quick response, then bring it up to one for longer changes in the shape and elevation band. Repeat the passage with the same camera. The field note shows the moving center of the band. **Manual** holds the shape while grains follow detected attacks. **Elevation** and **Half-width** narrow the affected rock. Drag to orbit, scroll to zoom and press **H** to expand the canvas.
 
 ## What drives the image
 
 - [Fields](terrain/fold/fields.mjs) takes the eroded Alpine height from [Terrabanana](https://github.com/xikhar/terrabanana/tree/baceade1312bd01b35d8603d64c758dc02891444). Four floating-point channels hold the original height, the signed Fold and Spires changes, and the fine difference between the rock and its slightly blurred copy. The field fades before the water. This study uses the bundled depth and normal images. It does not import EXR files.
 - [Analysis](terrain/fold/audio.mjs) reuses the project’s FFT, attack detection and per-track ranges. Bass raises the fold in a short sweep, mids mix in Spires, and high frequencies control fine displacement and normal strength. A strong attack launches grains. The timing comes from the sound. The paths were drawn for this Alpine valley.
+- [Phrasing](terrain/fold/phrasing.mjs) follows rises in the bass and changes in the surrounding chord. A strong crest opens a longer rise and release. A track is measured before playback, so a gesture can start before the peak. The elevation slider sets the center around which this band moves.
+- [Wind and rain](terrain/fold/weather.mjs) travel through the air above the saddle. Attack timing, bass weight and upper frequencies determine which routes catch light. The renderer projects points close to the rock into a 512 × 512 texture, then uses that light on the terrain and water. The texture is rebuilt at the current playback time, including when paused or scrubbing.
 - [Motion](terrain/fold/performance.mjs) evaluates the camera, surface and particle positions at the playback time so scrubbing is repeatable. [Route sampling](terrain/fold/routes.mjs) adapts the [Pixel Rhythms particle routes](https://github.com/kprasad1221/pixel-rhythms-visual-music-skills/blob/caca3477c58659363f60fa834a94660d936db905/skills/choreograph-particle-routes/scripts/routes.mjs).
 - [The shared shader](terrain/fold/common.glsl) places the surface and grains on the same displaced height. [The fragment shader](terrain/fold/land.fs) changes the light at a finer scale than the 640 × 640 mesh.
 
