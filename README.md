@@ -1,3 +1,59 @@
+# Spectral Geology · Study 05 — A fold above the lake
+
+![A stream of gold grains crosses a violet ridge above the Alpine lake](terrain/fold/stills/together.jpg)
+
+**Can you see the ridge move, or is the light changing?** Hold one note. Switch between **Original**, **Normals** and **Fine cut**. Keep your eye on the notch in the skyline. Then choose **Grains** and watch a single attack divide as it travels down the rock.
+
+## Run Study 05
+
+Use Node.js 22 or 24 and a hardware-accelerated browser with WebGL 2 and linear filtering for floating-point textures. The Alpine maps live in a Git submodule, which GitHub’s source ZIP omits.
+
+**From an existing Study 04 clone** (including a single-branch clone), run the following once from the repository root with your work saved.
+
+```sh
+git remote set-branches --add origin study-05-a-fold-above-the-lake
+git fetch origin study-05-a-fold-above-the-lake
+git switch --track origin/study-05-a-fold-above-the-lake
+git submodule update --init --recursive
+npm ci
+npm run dev:05
+```
+
+**For a fresh copy** use a separate folder.
+
+```sh
+git clone --recurse-submodules --branch study-05-a-fold-above-the-lake https://github.com/kprasad1221/audio-geology-3js.git spectral-geology-05
+cd spectral-geology-05
+npm ci
+npm run dev:05
+```
+
+Vite opens `/fold.html`. If the browser stays closed, append `fold.html` to the local URL printed in the terminal. Later, use `git pull --ff-only` on the Study 05 branch to pick up new commits. The regular `npm run dev` still serves Study 04 at the root. Its terrain picker, operator desk and **03.1 · Paint** remain available.
+
+## Listen to one phrase
+
+The study opens paused on **Moraine**. Use **Play** or drag the time slider. **Open audio** measures a local recording in this browser. **Demo** restores Moraine. Only the synthesized demo is bundled. The stills show a separate recorded performance.
+
+| Hold in Moraine | Compare | What to look for |
+| --- | --- | --- |
+| 8.75 s | Original → Fold → Spires | Choose **Signed lift** after each change. Gold rises, blue drops. Compare the tips of the ridge. |
+| 8.75 s | Normals → Fine cut | Both use clay lighting. The first changes how light travels over the face. The second moves vertices. |
+| 9.19 s | Grains → Together | The same attack runs down a fixed face, then down a moving one. |
+| 9.5 s | Shore → Together → Shore | Watch the bank in **Valley**. A trail meets the water and opens two arcs. |
+
+**Music** lets the track drive the surface. **Manual** holds the shape while grains follow detected attacks. **Elevation** and **Half-width** narrow the affected rock. Drag to orbit, scroll to zoom and press **H** to expand the canvas.
+
+## What drives the image
+
+- [Fields](terrain/fold/fields.mjs) takes the eroded Alpine height from [Terrabanana](https://github.com/xikhar/terrabanana/tree/baceade1312bd01b35d8603d64c758dc02891444). Four floating-point channels hold the original height, the signed Fold and Spires changes, and the fine difference between the rock and its slightly blurred copy. The field fades before the water. This study uses the bundled depth and normal images. It does not import EXR files.
+- [Analysis](terrain/fold/audio.mjs) reuses the project’s FFT, attack detection and per-track ranges. Bass raises the fold in a short sweep, mids mix in Spires, and high frequencies control fine displacement and normal strength. A strong attack launches grains. The timing comes from the sound. The paths were drawn for this Alpine valley.
+- [Motion](terrain/fold/performance.mjs) evaluates the camera, surface and particle positions at the playback time so scrubbing is repeatable. [Route sampling](terrain/fold/routes.mjs) adapts the [Pixel Rhythms particle routes](https://github.com/kprasad1221/pixel-rhythms-visual-music-skills/blob/caca3477c58659363f60fa834a94660d936db905/skills/choreograph-particle-routes/scripts/routes.mjs).
+- [The shared shader](terrain/fold/common.glsl) places the surface and grains on the same displaced height. [The fragment shader](terrain/fold/land.fs) changes the light at a finer scale than the 640 × 640 mesh.
+
+Run `npm run test:05` for the field and motion checks. `npm run build` builds both study pages.
+
+---
+
 # Audio Geology · Study 04 — Performing the Heightfield
 
 **Which parts of a mountain get to catch the light?** Start in silence. Pick out a vein, polish the stone, then send its reflection downhill with a single strike.
@@ -15,6 +71,8 @@
 The renderer, maps, audio engine and three earlier response modes remain available under **03.1 · Paint**, or append `?classic` to the dev URL. Use that view for the older exercises below.
 
 ## Run the terrain experiment
+
+These are the original Study 04 checkout instructions. If you have Study 05 open, use **04 · Operators** to visit the same instrument without switching branches.
 
 Use Git, Node.js 22 or 24 and a hardware-accelerated browser with WebGL 2 and floating-point render targets. Clone with the submodule so the renderer, worker, materials and sample maps are present.
 

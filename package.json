@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite terrain --config terrain/vite.config.js",
+    "dev:05": "vite terrain --config terrain/vite.config.js --open /fold.html",
+    "test:05": "node --test tools/fold-fields.test.mjs tools/fold-performance.test.mjs",
     "build": "vite build terrain --config terrain/vite.config.js",
     "preview": "vite preview terrain --config terrain/vite.config.js"
   },

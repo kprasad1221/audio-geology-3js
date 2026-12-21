@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spectral Geology 05 — A fold above the lake</title>
+    <link rel="stylesheet" href="./fold/style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <div class="tag" style="margin-bottom: 6px">Pixel Rhythms Labs &nbsp; / &nbsp; Study 05</div>
+          <h1>Spectral Geology</h1>
+        </div>
+        <div id="ctrl">
+          <a href="./index.html">04 · Operators</a><span class="quiet" id="take">Moraine</span
+          ><button id="demo" disabled>Demo</button><button id="load" disabled>Open audio</button
+          ><input id="file" type="file" accept="audio/*,.wav,.mp3,.ogg,.m4a" hidden /><button id="reset">
+            Reset
+          </button>
+        </div>
+      </header>
+      <div id="deck">
+        <div>
+          <div id="toolbar" class="row">
+            <div class="tabs" id="presets" aria-label="Experiments"></div>
+            <div class="row">
+              <select aria-label="Camera" id="camera">
+                <option>Valley</option>
+                <option>Face</option>
+                <option>Crest</option>
+              </select>
+              <select id="pass" aria-label="Surface view">
+                <option>Alpenglow</option>
+                <option>Signed lift</option>
+                <option>Normals</option>
+                <option>Clay</option>
+              </select>
+            </div>
+          </div>
+          <div id="screen">
+            <canvas id="screenGL" aria-label="The Alpine valley rendered from a height map"></canvas
+            ><img
+              alt="Still frame from the Alpine comparison"
+              id="still"
+              hidden
+              style="display: block; width: 100%; height: 100%; object-fit: contain"
+            />
+            <div id="loading" role="status">Opening the Alpine maps…</div>
+            <button id="hide">Full view</button>
+          </div>
+          <section>
+            <button id="listen" disabled>Play</button
+            ><input
+              type="range"
+              step=".001"
+              min="0"
+              max="16"
+              value="0"
+              id="cursor"
+              aria-label="Hold the recording at a time in seconds"
+            /><span id="time">0 / 16 s</span>
+          </section>
+          <div id="desc"></div>
+          <div class="tabs" id="moments"><span class="quiet">Hold a note</span></div>
+        </div>
+        <aside>
+          <div class="row"><h2>A fold above the lake</h2></div>
+          <div class="tabs" style="margin: 14px 0 10px">
+            <button id="sound">Music</button><button id="hand">Manual</button>
+          </div>
+          <p id="how">Hear the bass move the ridge. The sliders set the maximum response.</p>
+          <div id="sliders"></div>
+          <div id="info">
+            <div class="tag" id="tag">Field note</div>
+            <p id="readout"></p>
+          </div>
+        </aside>
+      </div>
+      <footer>
+        <span
+          >Drag to orbit &nbsp; / &nbsp; Scroll to zoom &nbsp; / &nbsp; Space plays &nbsp; / &nbsp; H
+          hides the controls</span
+        ><span
+          ><a href="./index.html?classic">03.1 · Paint</a> &nbsp; / &nbsp;
+          <a
+            href="https://github.com/xikhar/terrabanana/tree/baceade1312bd01b35d8603d64c758dc02891444"
+            target="_blank"
+            rel="noopener"
+            >Alpine map</a
+          ></span
+        >
+      </footer>
+    </main>
+    <audio id="track" preload="auto"></audio>
+    <script type="module" src="./fold/main.mjs"></script>
+  </body>
+</html>
